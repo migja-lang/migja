@@ -1,0 +1,6 @@
+{
+  "note": "The hand-written Migja reference app (../inventory.migja), run with the Phase 0 Python runtime.",
+  "build": [["{python}", "-m", "migja", "import", "{root}/benchmark/apps/inventory.migja", "--out", "{work}/app.migja.json"]],
+  "start": ["{python}", "-m", "migja", "run", "{work}/app.migja.json", "--port", "{port}", "--db", "{db}"],
+  "env": {"PYTHONPATH": "{root}/proto"}
+}

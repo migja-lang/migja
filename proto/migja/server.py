@@ -51,8 +51,15 @@ async function send(ev) {{
   (res.msgs || []).forEach(m => toast(m));
   (res.errors || []).forEach(m => toast(m, 'error'));
 }}
+function binds() {{
+  const out = {{}};
+  document.querySelectorAll('[data-bind]').forEach(el => {{
+    out[el.dataset.bind] = el.type === 'checkbox' ? el.checked : el.value;
+  }});
+  return out;
+}}
 document.addEventListener('click', e => {{
-  const b = e.target.closest('[data-act]'); if (b) send({{kind: 'act', act: +b.dataset.act}});
+  const b = e.target.closest('[data-act]'); if (b) send({{kind: 'act', act: +b.dataset.act, binds: binds()}});
 }});
 document.addEventListener('change', e => {{
   const el = e.target; if (!el.dataset.bind) return;
@@ -114,23 +121,31 @@ class App:
     def log_runtime(self, e: MigjaRuntimeError):
         write_log([Diagnostic(e.code, e.node_id, e.message, phase="run")], self.log_path)
 
+    def bind(self, name, v):
+        rt = self.rt
+        if name not in rt.state:
+            return
+        cur = rt.state[name]
+        try:
+            if isinstance(cur, bool):
+                v = bool(v)
+            elif isinstance(cur, int):
+                v = int(float(v)) if str(v).strip() not in ("", "-") else 0
+            elif isinstance(cur, float):
+                v = float(v) if str(v).strip() not in ("", "-") else 0.0
+        except ValueError:
+            return  # keep the old value when the input is not a number
+        rt.state[name] = v
+
     def event(self, ev: dict) -> dict:
         rt = self.rt
         rt.msgs, rt.nav = [], None
         errors = []
         if ev.get("kind") == "bind":
-            name = ev.get("state")
-            if name in rt.state:
-                v = ev.get("value")
-                cur = rt.state[name]
-                if isinstance(cur, bool):
-                    v = bool(v)
-                elif isinstance(cur, int):
-                    v = int(float(v)) if str(v).strip() not in ("", "-") else 0
-                elif isinstance(cur, float):
-                    v = float(v) if str(v).strip() not in ("", "-") else 0.0
-                rt.state[name] = v
+            self.bind(ev.get("state"), ev.get("value"))
         elif ev.get("kind") == "act":
+            for name, v in (ev.get("binds") or {}).items():
+                self.bind(name, v)
             i = ev.get("act")
             if isinstance(i, int) and 0 <= i < len(self.renderer.actions):
                 fn, args = self.renderer.actions[i]
