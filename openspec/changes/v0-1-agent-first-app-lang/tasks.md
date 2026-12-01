@@ -9,8 +9,9 @@ Each step ends with a check. If the check fails, fix it before moving on; do not
 - Check: both models' numbers recorded; dummy adapter trains and loads. **Passed 2026-12-01** — see `benchmark/results/step-0-report.md`. Findings: the 30B works only at ~8K context (with flash attention + 8-bit KV); the 8B reaches its 40K maximum in under 12 GB; Unsloth runs natively on Windows.
 
 ### Step 1 — Migja-lite and its oracle (week 1)
-- [ ] <!-- P0-3 --> Grammar v0.1: 5 node kinds, ~14 core forms, keywords picked by measurement (single Qwen token + highest base-model probability), spec under 3,200 tokens <!-- file: spec/grammar-v0.1.md -->
-- [ ] <!-- P0-4 --> Python oracle: graph loader, JSON Patch apply with hash check, static checker, `fn` interpreter, renderer to HTML + SQLite, stable-code JSON diagnostics <!-- file: benchmark/migja_proto/ -->
+- [x] <!-- P0-3a --> Grammar v0.1 draft: 6 node kinds, core forms, S-expression patch language with revision numbers; reference app; token measurement (spec 1,402 tokens, app 663) <!-- file: spec/grammar-v0.1.md, benchmark/results/grammar-tokens.md -->
+- [ ] <!-- P0-3b --> Keyword probability check: for each keyword still split after `(` (`none pure some fold bold muted`), compare base-model probability of candidates in context and keep the most probable <!-- file: benchmark/measure_keywords.py -->
+- [ ] <!-- P0-4 --> Python oracle: graph store with revisions, patch apply, static checker, `fn` interpreter, renderer to HTML + SQLite, stable-code JSON diagnostics <!-- file: proto/migja/ -->
 - [ ] <!-- P0-5 --> Export the grammar as GBNF and verify Ollama/llama.cpp accepts it <!-- file: grammars/migja.gbnf -->
 - Check: the 3-screen Inventory + Sales app written by hand in Migja passes `check` and renders in the browser.
 
@@ -20,7 +21,7 @@ Each step ends with a check. If the check fails, fix it before moving on; do not
 - Check: a reference solution for every task passes its verifier in both targets.
 
 ### Step 3 — Pilot (week 2)
-- [ ] <!-- P0-8 --> Generate ~500 verified Migja examples with local `qwen3-coder:30b` <!-- file: training/gen_dataset.py -->
+- [ ] <!-- P0-8 --> Generate ~500 verified Migja examples: procedural apps + mutations from the oracle, natural-language requests written by local `qwen3-coder:30b` <!-- file: training/gen_dataset.py -->
 - [ ] <!-- P0-9 --> Train a pilot Migja adapter on Qwen3-8B; run it and C1 (base 8B + spec) on the suite <!-- file: training/train_qlora.py -->
 - Check (pilot gate): pilot clearly beats C1. If not, fix grammar, oracle or generator before spending more compute.
 
@@ -35,7 +36,7 @@ Phase 0 cost rule: no paid API spend. Generation, training and local evaluation 
 
 ## Phase 1: Rust Engine (Open Source Core)
 - [ ] <!-- P1-1 --> Initialize Rust workspace for the single-binary `migja` CLI with embedded SQLite (`rusqlite`) <!-- file: Cargo.toml -->
-- [ ] <!-- P1-2 --> Graph store: persistent node IDs, content hash covering callees, `migja query --summary/--nodes`, atomic JSON Patch (RFC 6902) with hash verification <!-- file: src/graph/ -->
+- [ ] <!-- P1-2 --> Graph store: persistent node IDs, content hash covering callees, `migja query --summary/--nodes`, atomic S-expression patches with per-node revision checks (see `spec/grammar-v0.1.md`) <!-- file: src/graph/ -->
 - [ ] <!-- P1-3 --> Parser and static checker (types, capabilities, SQL column/table checks against `db:*` nodes), ported from the Phase 0 oracle <!-- file: src/checker/ -->
 - [ ] <!-- P1-4 --> Diagnostics: stable error codes, typed repair plans, `logs/migja-diagnostics.jsonl`, compact CLI formatter <!-- file: src/diagnostics/ -->
 - [ ] <!-- P1-5 --> `migja explain` deterministic human projection <!-- file: src/explain/ -->

@@ -12,7 +12,7 @@ Success means one person can build a complete app and deploy it by talking (in S
 
 ## How
 
-- **The program is a graph** (`app.migja.json`): `db`, `state`, `fn`, `view` and `route` nodes with persistent IDs and content hashes. The model reads and edits only the nodes it needs, through `query`, `patch` (JSON Patch with hash checks) and `check`.
+- **The program is a graph** (`app.migja.json`): `table`, `type`, `state`, `fn`, `view` and `route` nodes with persistent IDs, revisions and content hashes. The model reads and edits only the nodes it needs, through `query`, `patch` (S-expression patches with per-node revision checks) and `check`. Draft grammar: [`spec/grammar-v0.1.md`](spec/grammar-v0.1.md).
 - **Readable, measured syntax.** Keywords are chosen by measuring the tokenizer and the model's own probabilities. No cryptic symbols.
 - **The compiler is the oracle.** It filters synthetic training data, and its diagnostics (stable codes, typed repair plans) drive the repair loop.
 - **Constrained decoding.** The grammar is exported as GBNF so the model cannot emit invalid syntax.

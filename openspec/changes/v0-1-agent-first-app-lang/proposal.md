@@ -29,7 +29,7 @@ Hoy, para construir software en serio con IA dependemos de modelos frontera gene
 
 Esta propuesta define el MVP v0.1 de **Migja** con cinco capacidades:
 
-1. **Program Graph Store (`program-graph`)**: el programa es un grafo tipado (`app.migja.json`) de nodos `db`, `state`, `fn`, `view` y `route`, con IDs persistentes y hash de contenido. El agente opera con `migja query`, `migja patch` (JSON Patch RFC 6902 con verificación de hash) y `migja check`, tocando solo los nodos necesarios.
+1. **Program Graph Store (`program-graph`)**: el programa es un grafo tipado (`app.migja.json`) de nodos `table`, `type`, `state`, `fn`, `view` y `route`, con IDs persistentes, número de versión y hash de contenido. El agente opera con `migja query`, `migja patch` (parches en S-expressions con número de versión por nodo; medido 13% más barato que JSON Patch con el código como string y 34% más barato que JSON Patch con árbol JSON) y `migja check`, tocando solo los nodos necesarios.
 2. **Core Turing-Complete Language (`core-language`)**: núcleo de expresiones compacto con capacidades explícitas (`pure`, `db`, `state`, `ui`, `http`). Keywords legibles en inglés, elegidas midiendo el tokenizador y la probabilidad del modelo, sin símbolos crípticos. Motor en Rust que compila a HTML/JS reactivo + SQLite embebido.
 3. **Diagnostics & Human Projection (`diagnostics-log`)**: errores con códigos estables y repair plans tipados en JSON, más `migja explain` para que una persona pueda leer y depurar la lógica.
 4. **Specialist Model (`specialist-model`)**: pipeline que usa el compilador como oráculo para generar datos de entrenamiento verificados, fine-tunear un modelo local de 7B–9B y restringir su salida con la gramática (GBNF).
