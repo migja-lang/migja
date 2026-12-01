@@ -16,7 +16,7 @@ Python 3.12, standard library only. It is the reference implementation the Rust 
 
 ```powershell
 cd proto
-python -m migja import ..\benchmark\apps\inventory.migja --out ..\app.migja.json
+python -m migja import ..\benchmark\apps\migja-hand\app.migja --out ..\app.migja.json
 python -m migja summary ..\app.migja.json
 python -m migja run ..\app.migja.json          # open http://127.0.0.1:8765
 ```

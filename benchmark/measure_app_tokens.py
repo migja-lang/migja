@@ -15,7 +15,7 @@ from transformers import AutoTokenizer
 
 ROOT = pathlib.Path(__file__).parents[1]
 APPS = {
-    "migja-hand": [ROOT / "benchmark" / "apps" / "inventory.migja"],
+    "migja-hand": [ROOT / "benchmark" / "apps" / "migja-hand" / "app.migja"],
     "migja-claude": None,
     "vanilla": None,
     "react": None,

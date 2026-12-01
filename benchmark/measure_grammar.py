@@ -107,7 +107,7 @@ def main() -> None:
     n = lambda s: len(tok.encode(s, add_special_tokens=False))  # noqa: E731
 
     grammar = (ROOT / "spec" / "grammar-v0.1.md").read_text(encoding="utf-8")
-    app_src = (ROOT / "benchmark" / "apps" / "inventory.migja").read_text(encoding="utf-8")
+    app_src = (ROOT / "benchmark" / "apps" / "migja-hand" / "app.migja").read_text(encoding="utf-8")
     forms = parse_all(app_src)
     nodes = {node_name(f): f for f in forms}
     canonical = "\n".join(dump(f) for f in forms)

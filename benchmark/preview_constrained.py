@@ -91,7 +91,7 @@ def main() -> None:
     args = ap.parse_args()
 
     spec = (ROOT / "spec" / "grammar-v0.1.md").read_text(encoding="utf-8")
-    app_src = (ROOT / "benchmark" / "apps" / "inventory.migja").read_text(encoding="utf-8")
+    app_src = (ROOT / "benchmark" / "apps" / "migja-hand" / "app.migja").read_text(encoding="utf-8")
     graph, _ = Graph.from_source(app_src)
     grammar_text = GRAMMAR.read_text(encoding="utf-8")
     rules = gbnf.load(GRAMMAR)

@@ -23,7 +23,7 @@ from migja.graph import Graph, apply_patch  # noqa: E402
 from migja.interp import Runtime  # noqa: E402
 from migja.render import Renderer  # noqa: E402
 
-APP = (ROOT / "benchmark" / "apps" / "inventory.migja").read_text(encoding="utf-8")
+APP = (ROOT / "benchmark" / "apps" / "migja-hand" / "app.migja").read_text(encoding="utf-8")
 
 
 def load():
