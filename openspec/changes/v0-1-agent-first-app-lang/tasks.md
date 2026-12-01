@@ -1,0 +1,54 @@
+# Implementation Tasks — Migja v0.1
+
+## Phase 0: Acid Test in Python (Specialist vs Generalist, on RTX 4090)
+Each step ends with a check. If the check fails, fix it before moving on; do not carry a broken step forward.
+
+### Step 0 — Environment (1 day)
+- [ ] <!-- P0-1 --> Measure the real context budget and speed of `qwen3-coder:30b` and Qwen3-8B on the RTX 4090 (max `num_ctx` fully in VRAM, tok/s) <!-- file: benchmark/measure_vram.py -->
+- [ ] <!-- P0-2 --> Pick and verify the training stack on this machine (Unsloth native on Windows or via WSL2) with a 10-example dummy QLoRA run <!-- file: training/smoke_train.py -->
+- Check: both models' numbers recorded; dummy adapter trains and loads.
+
+### Step 1 — Migja-lite and its oracle (week 1)
+- [ ] <!-- P0-3 --> Grammar v0.1: 5 node kinds, ~14 core forms, keywords picked by measurement (single Qwen token + highest base-model probability), spec under 3,200 tokens <!-- file: spec/grammar-v0.1.md -->
+- [ ] <!-- P0-4 --> Python oracle: graph loader, JSON Patch apply with hash check, static checker, `fn` interpreter, renderer to HTML + SQLite, stable-code JSON diagnostics <!-- file: benchmark/migja_proto/ -->
+- [ ] <!-- P0-5 --> Export the grammar as GBNF and verify Ollama/llama.cpp accepts it <!-- file: grammars/migja.gbnf -->
+- Check: the 3-screen Inventory + Sales app written by hand in Migja passes `check` and renders in the browser.
+
+### Step 2 — Apps and task suite (week 1–2)
+- [ ] <!-- P0-6 --> Baseline 3-screen Inventory + Sales app (HTML/JS + Python + SQLite), functionally identical to the Migja one <!-- file: benchmark/apps/ -->
+- [ ] <!-- P0-7 --> Held-out suite of >= 30 tasks (create / evolve / repair), each with an automated verifier (Playwright UI assertions + DB-state assertions) for both targets <!-- file: benchmark/tasks/ -->
+- Check: a reference solution for every task passes its verifier in both targets.
+
+### Step 3 — Pilot (week 2)
+- [ ] <!-- P0-8 --> Generate ~500 verified Migja examples with local `qwen3-coder:30b` <!-- file: training/gen_dataset.py -->
+- [ ] <!-- P0-9 --> Train a pilot Migja adapter on Qwen3-8B; run it and C1 (base 8B + spec) on the suite <!-- file: training/train_qlora.py -->
+- Check (pilot gate): pilot clearly beats C1. If not, fix grammar, oracle or generator before spending more compute.
+
+### Step 4 — Full experiment (week 3)
+- [ ] <!-- P0-10 --> Generate 3k–5k verified examples each for Migja and for the baseline stack with the same generator and method; run the contamination check <!-- file: training/gen_dataset.py -->
+- [ ] <!-- P0-11 --> Train the Migja adapter and the baseline control adapter with the identical recipe <!-- file: training/train_qlora.py -->
+- [ ] <!-- P0-12 --> Run C2, C3, C5 (mandatory) and C1, C4 locally; run C6, C7 through Kiro Crew subagents (no paid API); produce the report (pass@1, pass after repair, tokens-to-success, wall time) <!-- file: benchmark/run_acid_test.py -->
+- [ ] <!-- P0-13 --> End-to-end demo: build one new app outside the suite, from scratch to a local deploy, talking only to the local specialist <!-- file: benchmark/demo/ -->
+- [ ] <!-- P0-14 --> **DECISION GATE**: apply the thresholds in `specs/acid-test-benchmark/spec.md`. Pass → Phase 1. C5 within 1.5x tokens → pivot to a specialist on the conventional stack. Below 60% pass → revise or halt.
+
+Phase 0 cost rule: no paid API spend. Generation, training and local evaluation run on the RTX 4090; the frontier reference uses the owner's existing Kiro Crew plan.
+
+## Phase 1: Rust Engine (Open Source Core)
+- [ ] <!-- P1-1 --> Initialize Rust workspace for the single-binary `migja` CLI with embedded SQLite (`rusqlite`) <!-- file: Cargo.toml -->
+- [ ] <!-- P1-2 --> Graph store: persistent node IDs, content hash covering callees, `migja query --summary/--nodes`, atomic JSON Patch (RFC 6902) with hash verification <!-- file: src/graph/ -->
+- [ ] <!-- P1-3 --> Parser and static checker (types, capabilities, SQL column/table checks against `db:*` nodes), ported from the Phase 0 oracle <!-- file: src/checker/ -->
+- [ ] <!-- P1-4 --> Diagnostics: stable error codes, typed repair plans, `logs/migja-diagnostics.jsonl`, compact CLI formatter <!-- file: src/diagnostics/ -->
+- [ ] <!-- P1-5 --> `migja explain` deterministic human projection <!-- file: src/explain/ -->
+- [ ] <!-- P1-6 --> Compiler: Migja graph -> reactive HTML/JS + embedded SQLite HTTP server (`migja run` with hot-reload) <!-- file: src/compiler/ -->
+- [ ] <!-- P1-7 --> `migja skill`: emit the agent guide and GBNF pinned to the installed engine version <!-- file: src/skill/ -->
+
+## Phase 2: Agent Loop + IDE ("the LLM as framework")
+- [ ] <!-- P2-1 --> Local agent runner (`migja agent "crea pantalla de..."`) over `query`/`patch`/`check` with the specialist model and GBNF <!-- file: src/agent/ -->
+- [ ] <!-- P2-2 --> MCP server exposing the graph tools so any editor or agent can drive Migja <!-- file: src/mcp/ -->
+- [ ] <!-- P2-3 --> Editor integration (VS Code extension first) that shows the running app, the graph, and `migja explain` views; edits go through patches, never raw text <!-- file: ide/ -->
+- [ ] <!-- P2-4 --> Cost routing: local specialist by default, escalate to a frontier model only after N failed repair attempts <!-- file: src/agent/routing.rs -->
+
+## Phase 3: Scale the Specialist
+- [ ] <!-- P3-1 --> Grow the dataset with the empirical loop: every model confusion seen in Phase 2 becomes a language bug, a regression test, and new training data <!-- file: training/ -->
+- [ ] <!-- P3-2 --> RL with verifiable reward (checker + verifier as reward) on top of the SFT adapter <!-- file: training/train_rlvr.py -->
+- [ ] <!-- P3-3 --> Publish the language, the adapter weights, and a reproducible public benchmark

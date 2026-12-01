@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Rust
+target/
+
+# Training artifacts (published on Hugging Face, not in git)
+training/data/
+training/outputs/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+
+# Benchmark scratch (final reports in benchmark/results/ are committed)
+benchmark/runs/
+logs/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,33 @@
+schema: spec-driven
+context: |
+  Project: Migja — Open-source, agent-first, graph-native Turing-complete
+  programming language for visual applications (UI + Reactive State + SQL DB), engineered
+  specifically for local LLMs running on consumer GPUs (e.g., Qwen 7B–30B on RTX 4090 / 8–24 GB VRAM).
+
+  Inspiration & Differentiation:
+  - Inspired by Zero (zerolang.ai) graph-first program store (query/patch/check) and explicit capabilities.
+  - Differs from Zero by targeting practical full-stack visual applications (UI + DB + State)
+    instead of low-level systems binaries, and optimizing token density + constrained decoding
+    for local LLMs with tight VRAM context windows (8K–16K).
+
+  Language & Diagnostics Policy:
+  - Compiler diagnostics, repair hints, and structured logs MUST be in English (lower token count,
+    stronger local LLM debugging accuracy).
+  - Documentation and human-facing projections may support English and Spanish.
+
+  Engine & Toolchain Stack:
+  - Core Engine / CLI / Compiler / Checker / Embedded SQLite Runtime (Phase 1+): **Rust**
+    (single dependency-free binary `migja` / `migja.exe` using `serde`, `rusqlite`, lightweight HTTP server).
+  - Compilation Target (v0.1): Modern Browser / WebView (HTML + minimal reactive JS runtime) + SQLite.
+  - Phase 0 (oracle prototype, synthetic dataset, QLoRA specialist, acid test) and Phase 3 scaling: **Python 3.12** (Ollama API, Qwen tokenizer, Unsloth/QLoRA).
+  - Core thesis: a narrow language + a 7B–9B model fine-tuned only on it can match a frontier model in this domain, locally and without cloud cost.
+  - Local LLM Runtime: Ollama (local CUDA inference, tested on RTX 4090 with qwen3-coder:30b and 7B–14B models).
+rules:
+  proposal:
+    - Keep scope ruthlessly tied to proving token efficiency and 1st-try accuracy on local LLMs.
+    - Explicitly list Non-Goals to prevent scope creep (e.g., no custom LLVM native backend in v0.1).
+  specs:
+    - Use RFC 2119 keywords (SHALL, MUST, SHOULD) and concrete GIVEN/WHEN/THEN scenarios.
+    - All compiler diagnostics and error schemas MUST be specified in English.
+  tasks:
+    - Gate implementation phases behind the Phase 0 Acid Test objective pass/fail thresholds.
