@@ -19,7 +19,8 @@ Each step ends with a check. If the check fails, fix it before moving on; do not
 - [ ] <!-- P0-6 --> Baseline 3-screen Inventory + Sales app (HTML/JS + Python + SQLite), functionally identical to the Migja one <!-- file: benchmark/apps/ -->
 - [ ] <!-- P0-7 --> Held-out suite of >= 30 tasks (create / evolve / repair), each with an automated verifier (Playwright UI assertions + DB-state assertions) for both targets <!-- file: benchmark/tasks/ -->
 - Check: a reference solution for every task passes its verifier in both targets. **2026-12-01:** baselines are HTML/JS + FastAPI and React + FastAPI; 39 tasks. HTML/JS 39/39, React 39/39, Migja 34/39 (5 blocked by language gaps). Report: `benchmark/results/step-2-report.md`.
-- [ ] <!-- P0-7b --> Close the Migja v0.1 language gaps (grid row actions, text search, button style, money arithmetic) and finish the 5 Migja solutions <!-- file: spec/grammar-v0.1.md, proto/migja/ -->
+- [x] <!-- P0-7b --> Close the Migja v0.1 language gaps (grid row actions, text search, button style, money arithmetic) and finish the 5 Migja solutions <!-- file: spec/grammar-v0.1.md, proto/migja/ --> — Migja 39/39
+- [ ] <!-- P0-7c --> Typed repair plans in diagnostics (Zero): a machine-applicable fix where the checker knows one <!-- file: proto/migja/diagnostics.py -->
 
 ### Step 3 — Pilot (week 2)
 - [ ] <!-- P0-8 --> Generate ~500 verified Migja examples: procedural apps + mutations from the oracle, natural-language requests written by local `qwen3-coder:30b` <!-- file: training/gen_dataset.py -->

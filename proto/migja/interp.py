@@ -348,7 +348,13 @@ class Runtime:
         return "".join(show_value(self.eval(x, env)) if not isinstance(x, str) else x for x in a)
 
     def e_round(self, a, env):
+        if len(a) == 2:
+            return round(float(self.eval(a[0], env)), self.eval(a[1], env))
         return int(round(self.eval(a[0], env)))
+
+    def e_contains(self, a, env):
+        text, part = self.eval(a[0], env), self.eval(a[1], env)
+        return str(part or "").casefold() in str(text or "").casefold()
 
     def e_today(self, a, env):
         return dt.date.today().isoformat()

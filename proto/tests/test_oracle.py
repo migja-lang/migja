@@ -147,6 +147,55 @@ class CheckRejects(unittest.TestCase):
         self.reject("(patch (put (fn broken () int pure 1))", "E_SYNTAX")
 
 
+class NewConstructs(unittest.TestCase):
+    """Constructs added after the step 2 language gaps (grid actions, contains, button style, round N)."""
+
+    SRC = APP + """
+(state search str "")
+(fn remove_line ((pid int)) nil (uses state) (set cart (filter cart (fn (x) (!= x.product pid)))))
+(fn with_fee ((t float)) float pure (round (* t 1.1) 2))
+(view cart_view (col
+  (grid cart (cols name qty) (action "Remove" (fn (r) (remove_line r.product))))
+  (grid (query products (where (contains name search))) (cols name))
+  (button "Cancelar" (on (checkout)) danger)))
+"""
+
+    def setUp(self):
+        self.g, d = Graph.from_source(self.SRC)
+        self.assertEqual(d, [])
+
+    def test_checks(self):
+        diags, deps = check(self.g)
+        self.assertEqual(diags, [], [x.short() for x in diags])
+        self.assertIn("fn:remove_line", deps["view:cart_view"])
+
+    def test_bad_action_and_style(self):
+        bad = self.SRC.replace('(fn (r) (remove_line r.product))', '(fn (r) (remove_line r.nope))').replace(" danger)", " loud)")
+        g, _ = Graph.from_source(bad)
+        cs = codes(check(g)[0])
+        self.assertIn("E_UNKNOWN_FIELD", cs)
+        self.assertIn("E_BAD_FORM", cs)
+
+    def test_runtime(self):
+        rt = Runtime(self.g)
+        rt.db.execute("INSERT INTO products (name, price, stock) VALUES ('Mate', 1.0, 1), ('Yerba', 2.0, 1)")
+        rt.state["cart"] = [{"product": 1, "name": "Mate", "qty": 1, "price": 1.0},
+                            {"product": 2, "name": "Yerba", "qty": 1, "price": 2.0}]
+        rt.state["search"] = "ma"
+        r = Renderer(rt)
+        html = r.render_view("cart_view")
+        self.assertIn('class="danger"', html)
+        self.assertEqual(html.count(">Remove<"), 2)
+        search_table = html.split("<table>")[2]
+        self.assertIn("Mate", search_table)
+        self.assertNotIn("Yerba", search_table)
+        fn, args = r.actions[1]
+        self.assertEqual((fn, args), ("remove_line", [2]))
+        rt.run_handler(fn, args)
+        self.assertEqual([x["name"] for x in rt.state["cart"]], ["Mate"])
+        self.assertEqual(rt.call_fn("with_fee", [6500.0]), 7150.0)
+
+
 class Patches(unittest.TestCase):
     def test_vip_patch_applies_and_bumps_versions(self):
         g = load()

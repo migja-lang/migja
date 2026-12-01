@@ -21,6 +21,12 @@ class Renderer:
         self.actions = []
         return self.ui(self.views[name].form[2], {}, 0, f"view:{name}")
 
+    def action_button(self, label_expr, call, env, node_id, style_attr) -> str:
+        args = [self.ev(x, env, node_id) for x in call[1:]]
+        self.actions.append((call[0].name, args))
+        label = html.escape(show_value(self.ev(label_expr, env, node_id)))
+        return f'<button data-act="{len(self.actions) - 1}"{style_attr}>{label}</button>'
+
     def ev(self, e, env, node_id):
         self.rt.node_id = node_id
         return self.rt.eval(e, env)
@@ -41,11 +47,8 @@ class Renderer:
                 return f"<h2>{text}</h2>"
             return f'<p class="{style or ""}">{text}</p>'
         if h == "button":
-            call = a[1][1]
-            args = [self.ev(x, env, node_id) for x in call[1:]]
-            self.actions.append((call[0].name, args))
-            label = esc(show_value(self.ev(a[0], env, node_id)))
-            return f'<button data-act="{len(self.actions) - 1}">{label}</button>'
+            style = f' class="{a[2].name}"' if len(a) == 3 else ""
+            return self.action_button(a[0], a[1][1], env, node_id, style)
         if h in ("input", "number", "check"):
             s = a[0].name
             v = self.rt.state.get(s)
@@ -63,13 +66,19 @@ class Renderer:
             return f'<select data-bind="{s}" data-num="{1 if isinstance(cur, (int, float)) else 0}">' + "".join(opts) + "</select>"
         if h == "grid":
             cols = [c.name for c in a[1][1:]]
+            actions = a[2:]
             rows = self.ev(a[0], env, node_id)
-            head = "".join(f"<th>{esc(c)}</th>" for c in cols)
-            body = "".join(
-                "<tr>" + "".join(f"<td>{esc(show_value(r.get(c)))}</td>" for c in cols) + "</tr>" for r in rows
-            )
-            empty = f'<tr><td colspan="{len(cols)}" class="small">empty</td></tr>' if not rows else ""
-            return f"<table><thead><tr>{head}</tr></thead><tbody>{body}{empty}</tbody></table>"
+            head = "".join(f"<th>{esc(c)}</th>" for c in cols) + "<th></th>" * len(actions)
+            body = []
+            for r in rows:
+                cells = "".join(f"<td>{esc(show_value(r.get(c)))}</td>" for c in cols)
+                for act in actions:
+                    var, call = act[2][1][0].name, act[2][2]
+                    cells += "<td>" + self.action_button(act[1], call, {**env, var: r}, node_id, "") + "</td>"
+                body.append(f"<tr>{cells}</tr>")
+            width = len(cols) + len(actions)
+            empty = f'<tr><td colspan="{width}" class="small">empty</td></tr>' if not rows else ""
+            return f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(body)}{empty}</tbody></table>"
         if h == "each":
             f = a[1]
             var = f[1][0].name

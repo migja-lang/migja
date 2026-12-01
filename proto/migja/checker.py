@@ -18,12 +18,13 @@ PRIMS = {"int", "float", "str", "bool", "date", "nil"}
 COL_TYPES = {"int", "float", "str", "bool", "date"}
 CAPS = {"db", "state", "ui", "http"}
 STYLES = {"title", "section", "bold", "small"}
+BUTTON_STYLES = {"danger"}
 ARITH = {"+", "-", "*", "/", "%"}
 COMPARE = {"<", "<=", ">", ">="}
 EQUALITY = {"=", "!="}
 LOGIC = {"and", "or", "not"}
 AGGS = {"count", "sum", "avg", "min", "max"}
-BUILTINS = {"len", "first", "push", "str", "round", "today", "now"}
+BUILTINS = {"len", "first", "push", "str", "round", "today", "now", "contains"}
 SPECIAL = {
     "let", "set", "do", "if", "match", "fn", "map", "filter", "acc", "rec", "list", "ok", "err", "try",
     "query", "insert", "update", "delete", "go", "msg", "fetch",
@@ -509,6 +510,20 @@ class Checker:
             if ts:
                 self.err("E_ARITY_MISMATCH", ctx.node_id, f"'{h}' takes no arguments.", path)
             return "date" if h == "today" else "str"
+        if h == "contains":
+            if len(ts) != 2:
+                self.err("E_ARITY_MISMATCH", ctx.node_id, f"contains takes 2 arguments (TEXT PART), got {len(ts)}.", path)
+                return "bool"
+            for i, t in enumerate(ts):
+                if not self.compatible("str", t):
+                    self.err("E_TYPE_MISMATCH", ctx.node_id, f"contains expects str, got {fmt(t)}.", f"{path}[{i + 1}]")
+            return "bool"
+        if h == "round" and len(ts) == 2:
+            if ts[0] not in ("int", "float", ANY):
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"round expects a number, got {fmt(ts[0])}.", path + "[1]")
+            if not self.compatible("int", ts[1]):
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"round digits must be int, got {fmt(ts[1])}.", path + "[2]")
+            return "float"
         expected = {"len": 1, "first": 1, "push": 2, "round": 1}[h]
         if len(ts) != expected:
             self.err("E_ARITY_MISMATCH", ctx.node_id, f"'{h}' takes {expected} argument(s), got {len(ts)}.", path)
@@ -862,6 +877,28 @@ class Checker:
             self.err("E_TYPE_MISMATCH", ctx.node_id, f"{widget} needs a {' or '.join(sorted(allowed))} state; '{name}' is {fmt(t)}.", path)
         return t
 
+    def handler_call(self, call, ctx, path):
+        """An event handler: a call to a fn node whose arguments are evaluated in the view."""
+        if not (isinstance(call, list) and call and isinstance(call[0], Sym) and call[0].name in self.fns):
+            head = dump(call[0]) if isinstance(call, list) and call else dump(call)
+            if head == "fn":
+                hint = "Inline functions are not allowed here: add a fn node with (uses ...) and call it, e.g. (on (clear_cart))."
+            else:
+                hint = (self.suggest(head, self.fns) or
+                        f"Add the node in the same patch: (put (fn {head} () nil (uses ...) BODY)).")
+            self.err("E_UNKNOWN_FN", ctx.node_id, f"An event handler must call a fn node, got '{head}'.", path, self.fns, hint)
+            return
+        name = call[0].name
+        params = self.fns[name][0]
+        self.dep(ctx.node_id, f"fn:{name}")
+        if len(call) - 1 != len(params):
+            self.err("E_ARITY_MISMATCH", ctx.node_id, f"'{name}' takes {len(params)} arguments, got {len(call) - 1}.", path)
+        for i, arg in enumerate(call[1:]):
+            t = self.expr(arg, ctx, f"{path}[{i + 1}]")
+            if i < len(params) and not self.compatible(params[i][1], t):
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"Argument '{params[i][0]}' of '{name}' expects {fmt(params[i][1])}, got {fmt(t)}.",
+                         f"{path}[{i + 1}]")
+
     def check_ui(self, u, ctx, path):
         if not (isinstance(u, list) and u and isinstance(u[0], Sym)):
             self.err("E_UNKNOWN_UI", ctx.node_id, f"Expected a UI form, got {dump(u)}.", path, UI_FORMS)
@@ -880,31 +917,13 @@ class Checker:
             if len(a) == 2 and not (isinstance(a[1], Sym) and a[1].name in STYLES):
                 self.err("E_BAD_FORM", ctx.node_id, f"Unknown text style '{dump(a[1])}'.", path + "[2]", STYLES)
         elif h == "button":
-            if len(a) != 2 or not (isinstance(a[1], list) and len(a[1]) == 2 and a[1][0] == Sym("on")):
-                self.err("E_BAD_FORM", ctx.node_id, "(button LABEL (on (FN ARG*))).", path)
+            if len(a) not in (2, 3) or not (isinstance(a[1], list) and len(a[1]) == 2 and a[1][0] == Sym("on")):
+                self.err("E_BAD_FORM", ctx.node_id, "(button LABEL (on (FN ARG*)) STYLE?).", path)
                 return
+            if len(a) == 3 and not (isinstance(a[2], Sym) and a[2].name in BUTTON_STYLES):
+                self.err("E_BAD_FORM", ctx.node_id, f"Unknown button style '{dump(a[2])}'.", path + "[3]", BUTTON_STYLES)
             self.expr(a[0], ctx, path + "[1]")
-            call = a[1][1]
-            if not (isinstance(call, list) and call and isinstance(call[0], Sym) and call[0].name in self.fns):
-                head = dump(call[0]) if isinstance(call, list) and call else dump(call)
-                if head == "fn":
-                    hint = "Inline functions are not allowed here: add a fn node with (uses ...) and call it, e.g. (on (clear_cart))."
-                else:
-                    hint = (self.suggest(head, self.fns) or
-                            f"Add the node in the same patch: (put (fn {head} () nil (uses ...) BODY)).")
-                self.err("E_UNKNOWN_FN", ctx.node_id, f"(on ...) must call a fn node, got '{head}'.", path + "[2][1]",
-                         self.fns, hint)
-                return
-            name = call[0].name
-            params = self.fns[name][0]
-            self.dep(ctx.node_id, f"fn:{name}")
-            if len(call) - 1 != len(params):
-                self.err("E_ARITY_MISMATCH", ctx.node_id, f"'{name}' takes {len(params)} arguments, got {len(call) - 1}.", path + "[2][1]")
-            for i, arg in enumerate(call[1:]):
-                t = self.expr(arg, ctx, f"{path}[2][1][{i + 1}]")
-                if i < len(params) and not self.compatible(params[i][1], t):
-                    self.err("E_TYPE_MISMATCH", ctx.node_id, f"Argument '{params[i][0]}' of '{name}' expects {fmt(params[i][1])}, got {fmt(t)}.",
-                             f"{path}[2][1][{i + 1}]")
+            self.handler_call(a[1][1], ctx, path + "[2][1]")
         elif h in ("input", "number", "check"):
             if len(a) != 1 or not isinstance(a[0], Sym):
                 self.err("E_BAD_FORM", ctx.node_id, f"({h} STATE) takes the name of a state node, got {dump(u)}.", path,
@@ -928,8 +947,8 @@ class Checker:
                 elif st is not None and not self.compatible(st, fields["value"]):
                     self.err("E_TYPE_MISMATCH", ctx.node_id, f"select state is {fmt(st)} but option values are {fmt(fields['value'])}.", path)
         elif h == "grid":
-            if len(a) != 2 or not (isinstance(a[1], list) and a[1] and a[1][0] == Sym("cols")):
-                self.err("E_BAD_FORM", ctx.node_id, "(grid ROWS (cols NAME+)).", path)
+            if len(a) < 2 or not (isinstance(a[1], list) and a[1] and a[1][0] == Sym("cols")):
+                self.err("E_BAD_FORM", ctx.node_id, "(grid ROWS (cols NAME+) (action LABEL (fn (r) CALL))*).", path)
                 return
             elem = self.list_elem(self.expr(a[0], ctx, path + "[1]"), ctx, path + "[1]", "grid")
             fields = self.fields_of(elem)
@@ -938,6 +957,19 @@ class Checker:
                 if fields is not None and name not in fields:
                     self.err("E_UNKNOWN_FIELD", ctx.node_id, f"grid rows have no field '{name}'.", f"{path}[2][{i + 1}]", fields,
                              self.suggest(name, fields))
+            for j, act in enumerate(a[2:]):
+                ap = f"{path}[{j + 3}]"
+                f = act[2] if isinstance(act, list) and len(act) == 3 else None
+                if not (isinstance(act, list) and len(act) == 3 and act[0] == Sym("action") and isinstance(f, list)
+                        and len(f) == 3 and f[0] == Sym("fn") and isinstance(f[1], list) and len(f[1]) == 1
+                        and isinstance(f[1][0], Sym)):
+                    self.err("E_BAD_FORM", ctx.node_id, "A grid action is (action LABEL (fn (row) (FN ARG*))).", ap,
+                             hint='Example: (action "Remove" (fn (r) (remove_line r.product))).')
+                    continue
+                sub = ctx.child()
+                sub.env[f[1][0].name] = elem
+                self.expr(act[1], sub, ap + "[1]")
+                self.handler_call(f[2], sub, ap + "[2][2]")
         elif h == "each":
             if len(a) != 2:
                 self.err("E_BAD_FORM", ctx.node_id, "(each LIST (fn (x) UI)).", path)

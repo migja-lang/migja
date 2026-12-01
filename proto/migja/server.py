@@ -29,6 +29,7 @@ h1{{font-size:1.6rem;margin:8px 0}} h2{{font-size:1.15rem;margin:8px 0}} p{{marg
 .bold{{font-weight:700}} .small{{color:#6b7280;font-size:.9em}}
 input,select,button{{font:inherit;padding:6px 10px;border:1px solid #c9ced6;border-radius:6px;background:#fff}}
 button{{background:#2563eb;color:#fff;border-color:#2563eb;cursor:pointer}} button:hover{{background:#1d4ed8}}
+button.danger{{background:#dc2626;border-color:#dc2626}} button.danger:hover{{background:#b91c1c}}
 table{{border-collapse:collapse;background:#fff;width:100%}} th,td{{border:1px solid #e3e6eb;padding:6px 10px;text-align:left}}
 th{{background:#eef1f5}} a{{color:#2563eb;margin-right:12px}}
 #msgs{{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px}}

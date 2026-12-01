@@ -47,7 +47,7 @@ The body of a `fn` is a sequence of expressions; the last one is the result.
 | `(NAME ARG*)` | Call a `fn` node or a builtin |
 
 Operators are calls: `+ - * / % = != < <= > >= and or not`.
-Builtins: `len first push str round today now`. `str` converts and concatenates its arguments. `first` returns `(opt T)`: unwrap it with `(match ... (nil ...) ((some x) ...))`. `today` returns a `date`, stored as `YYYY-MM-DD` text.
+Builtins: `len first push str round today now contains`. `str` converts and concatenates its arguments. `(round X)` gives an int; `(round X N)` gives a float with N decimals, so use `(round (* total 1.1) 2)` for money. `(contains TEXT PART)` is true when TEXT includes PART, ignoring case; it works inside `where`. `first` returns `(opt T)`: unwrap it with `(match ... (nil ...) ((some x) ...))`. `today` returns a `date`, stored as `YYYY-MM-DD` text.
 
 `fn` nodes may call themselves, so the core is Turing-complete.
 
@@ -76,10 +76,10 @@ Views may also call `query`: a view re-reads its queries when the tables they re
 | :--- | :--- |
 | `(col UI+)` `(row UI+)` | Vertical and horizontal layout |
 | `(text EXPR STYLE?)` | Text. `STYLE := title \| section \| bold \| small` |
-| `(button EXPR (on CALL))` | Button; `CALL` is a call to a `fn` node |
+| `(button EXPR (on CALL) danger?)` | Button; `CALL` is a call to a `fn` node; `danger` shows it in red |
 | `(input STATE)` `(number STATE)` `(check STATE)` | Inputs bound to a state node |
 | `(select STATE EXPR)` | Dropdown; `EXPR` yields records with `value` and `label` |
-| `(grid EXPR (cols NAME+))` | Table of records |
+| `(grid EXPR (cols NAME+) ACTION*)` | Table of records. `ACTION := (action LABEL (fn (r) CALL))` adds a button to every row; `r` is that row |
 | `(each EXPR (fn (x) UI))` | Repeat UI per item |
 | `(when EXPR UI)` | Conditional UI |
 | `(link EXPR PATH)` | Navigation link |

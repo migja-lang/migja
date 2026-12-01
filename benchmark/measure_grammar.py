@@ -37,7 +37,7 @@ KEYWORDS = [
     "len", "first", "push", "round", "today", "now",
     # effects
     "query", "insert", "update", "delete", "where", "order", "desc", "limit", "group", "fields",
-    "count", "sum", "avg", "go", "msg", "fetch",
+    "count", "sum", "avg", "go", "msg", "fetch", "contains", "action", "danger",
     # ui
     "col", "row", "text", "button", "on", "input", "number", "check", "select", "grid", "cols",
     "each", "when", "link", "show", "title", "section", "bold", "small",

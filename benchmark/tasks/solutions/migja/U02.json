@@ -6,12 +6,22 @@
  },
  {
   "file": "app.migja",
-  "old": "(show product_form)))",
-  "new": "(show product_form)\n    (each (query products (order name)) (fn (p) (row (text p.name) (when p.featured (text \"5%\")) (button \"destacar producto\" (on (feature_product p.id))))))))"
+  "old": "(table sale_items (id int pk auto) (sale int (ref sales)) (product int (ref products)) (qty int) (price float))",
+  "new": "(table sale_items (id int pk auto) (sale int (ref sales)) (product int (ref products)) (qty int) (price float) (commission float (default 0.0)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(insert sale_items (rec (sale sale) (product x.product) (qty x.qty) (price x.price)))",
+  "new": "(insert sale_items (rec (sale sale) (product x.product) (qty x.qty) (price x.price)\n          (commission (match (first (query products (where (and (= id x.product) featured))))\n            (nil 0.0)\n            ((some p) (round (* x.qty x.price 0.05) 2))))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(grid (query products (order name)) (cols name price stock))",
+  "new": "(grid (query products (order name)) (cols name price stock featured)\n      (action \"Destacar producto\" (fn (r) (feature_product r.id))))\n    (when (> (len (query products (where featured))) 0)\n      (text \"Los productos destacados pagan un 5% de comision sobre la ganancia\" small))"
  },
  {
   "file": "app.migja",
   "old": "(route \"/report\" report)",
-  "new": "(route \"/report\" report)\n\n(fn feature_product ((pid int)) nil (uses db ui)\n  (update products (where (= id pid)) (rec (featured true)))\n  (msg \"5% comision\"))\n"
+  "new": "(route \"/report\" report)\n\n(fn feature_product ((pid int)) nil (uses db ui)\n  (update products (where (= id pid)) (rec (featured true)))\n  (msg \"Producto destacado: se cobra un 5% de comision\"))"
  }
 ]
