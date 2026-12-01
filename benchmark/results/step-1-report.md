@@ -8,7 +8,7 @@ The 3-screen Inventory + Sales app written by hand in Migja passes `migja check`
 
 | Piece | Where | Evidence |
 | :--- | :--- | :--- |
-| Grammar v0.1 (6 node kinds) | `spec/grammar-v0.1.md` | 1,442 tokens, under the 3,200 cap |
+| Grammar v0.1 (6 node kinds) | `spec/grammar-v0.1.md` | 1,479 tokens, under the 3,200 cap |
 | Reference app | `benchmark/apps/inventory.migja` | 22 nodes, 663 tokens canonical |
 | Oracle: graph store, checker, interpreter, renderer, server | `proto/migja/` | 34 tests pass, 18 of them rejection cases |
 | GBNF grammar | `grammars/migja.gbnf` | Accepted by llama.cpp b12900; accepts all 22 reference nodes and rejects 9 malformed patches (pure-Python Earley check in `proto/migja/gbnf.py`) |
