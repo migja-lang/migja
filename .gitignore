@@ -25,6 +25,10 @@ training/outputs/
 *.bin
 *.pt
 
+# App runtime data created by `migja run`
+*.db
+*.migja.json.tmp
+
 # Benchmark scratch (final reports in benchmark/results/ are committed)
 benchmark/runs/
 logs/

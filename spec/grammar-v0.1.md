@@ -66,7 +66,7 @@ Each effect form is only allowed inside a `fn` whose `EFFECT` lists its capabili
 CLAUSE := (where E) | (order NAME desc?) | (limit N) | (group NAME+) | (fields (NAME E)+)
 ```
 
-Inside clauses, `REC` values and `fields`, the table's column names are in scope and shadow other names. `fields` may use `count sum avg min max`. `query` returns a list of records, `insert` returns the new ID, `update` and `delete` return the number of rows.
+Inside `where`, `fields` and the `REC` of `update`, the table's column names are in scope and shadow other names (an unknown name there is reported as `E_DB_COL_NOT_FOUND`). The `REC` of `insert` is evaluated outside the table, since there is no row yet. `fields` may use `count sum avg min max`. `query` returns a list of records, `insert` returns the new ID, `update` and `delete` return the number of rows.
 
 Views may also call `query`: a view re-reads its queries when the tables they read change.
 

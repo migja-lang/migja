@@ -29,9 +29,25 @@ _INT = re.compile(r"-?\d+$")
 _FLOAT = re.compile(r"-?\d+\.\d+$")
 
 
+_ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
+
+
+def _unescape(body: str) -> str:
+    out, i = [], 0
+    while i < len(body):
+        ch = body[i]
+        if ch == "\\" and i + 1 < len(body):
+            out.append(_ESCAPES.get(body[i + 1], body[i + 1]))
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
 def _atom(text: str):
     if text.startswith('"'):
-        return bytes(text[1:-1], "utf-8").decode("unicode_escape")
+        return _unescape(text[1:-1])
     if _INT.match(text):
         return int(text)
     if _FLOAT.match(text):
@@ -79,7 +95,7 @@ def dump(form) -> str:
     if isinstance(form, bool):
         return "true" if form else "false"
     if isinstance(form, str):
-        return '"' + form.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        return '"' + form.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'
     return repr(form)
 
 
