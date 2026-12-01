@@ -10,10 +10,10 @@ Each step ends with a check. If the check fails, fix it before moving on; do not
 
 ### Step 1 — Migja-lite and its oracle (week 1)
 - [x] <!-- P0-3a --> Grammar v0.1 draft: 6 node kinds, core forms, S-expression patch language with revision numbers; reference app; token measurement (spec 1,402 tokens, app 663) <!-- file: spec/grammar-v0.1.md, benchmark/results/grammar-tokens.md -->
-- [ ] <!-- P0-3b --> Keyword probability check: for each keyword still split after `(` (`none pure some fold bold muted`), compare base-model probability of candidates in context and keep the most probable <!-- file: benchmark/measure_keywords.py -->
+- [x] <!-- P0-3b --> Keyword probability check: `fold`→`acc`, `none`→`nil`, `muted`→`small`; `some`, `bold`, `pure` kept <!-- file: benchmark/measure_keywords.py, benchmark/results/keyword-probabilities.md -->
 - [x] <!-- P0-4 --> Python oracle: graph store with revisions, patch apply, static checker, `fn` interpreter, renderer to HTML + SQLite, stable-code JSON diagnostics <!-- file: proto/migja/ --> — 30 tests pass; worst diagnostic measured at 84 Qwen tokens (limit 120)
-- [ ] <!-- P0-5 --> Export the grammar as GBNF and verify Ollama/llama.cpp accepts it <!-- file: grammars/migja.gbnf -->
-- Check: the 3-screen Inventory + Sales app written by hand in Migja passes `check` and renders in the browser. **Passed 2026-12-01** (screenshots `benchmark/results/step-1-*.png`). Still open in this step: P0-3b keyword probabilities and P0-5 GBNF export.
+- [x] <!-- P0-5 --> Export the grammar as GBNF and verify llama.cpp accepts it (Ollama's API does not take GBNF; constrained runs use llama.cpp `llama-server` on the same GGUF) <!-- file: grammars/migja.gbnf --> — preview: base 8B 0/5 patches pass check with or without GBNF, see `benchmark/results/step-1-report.md`
+- Check: the 3-screen Inventory + Sales app written by hand in Migja passes `check` and renders in the browser. **Passed 2026-12-01**; step 1 complete. Report: `benchmark/results/step-1-report.md`.
 
 ### Step 2 — Apps and task suite (week 1–2)
 - [ ] <!-- P0-6 --> Baseline 3-screen Inventory + Sales app (HTML/JS + Python + SQLite), functionally identical to the Migja one <!-- file: benchmark/apps/ -->

@@ -79,7 +79,7 @@ def sql_literal(v) -> str:
 
 def show_value(v) -> str:
     if v is None:
-        return "none"
+        return "nil"
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, float):
@@ -211,7 +211,7 @@ class Runtime:
         if isinstance(e, _Lit):
             return e.v
         if isinstance(e, Sym):
-            if e.name == "none":
+            if e.name == "nil":
                 return None
             parts = e.name.split(".")
             v = self.lookup(parts[0], env)
@@ -241,7 +241,7 @@ class Runtime:
         if h == "-" and len(vals) == 1:
             return -vals[0]
         if None in vals and h not in ("=", "!="):
-            raise MigjaRuntimeError("E_RUNTIME", self.node_id, f"'{h}' got a missing value (none).")
+            raise MigjaRuntimeError("E_RUNTIME", self.node_id, f"'{h}' got a missing value (nil).")
         try:
             if h == "+":
                 return sum(vals[1:], vals[0])
@@ -283,7 +283,7 @@ class Runtime:
             sub = dict(env)
             if pat == Sym("_"):
                 return self.eval(body, sub)
-            if pat == Sym("none"):
+            if pat == Sym("nil"):
                 if v is None:
                     return self.eval(body, sub)
                 continue
@@ -309,7 +309,7 @@ class Runtime:
         f = self.eval(a[1], env)
         return [x for x in self.eval(a[0], env) if self.apply_lambda(f, [x])]
 
-    def e_fold(self, a, env):
+    def e_acc(self, a, env):
         acc, f = self.eval(a[1], env), self.eval(a[2], env)
         for x in self.eval(a[0], env):
             acc = self.apply_lambda(f, [acc, x])

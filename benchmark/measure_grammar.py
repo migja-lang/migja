@@ -30,17 +30,17 @@ KEYWORDS = [
     # node kinds
     "table", "type", "state", "fn", "view", "route",
     # column / type words
-    "pk", "auto", "unique", "default", "ref", "int", "float", "str", "bool", "date", "none", "list", "opt",
+    "pk", "auto", "unique", "default", "ref", "int", "float", "str", "bool", "date", "nil", "list", "opt",
     "pure", "uses", "db", "ui", "http",
     # expressions
-    "let", "set", "do", "if", "match", "some", "ok", "err", "try", "map", "filter", "fold", "rec",
+    "let", "set", "do", "if", "match", "some", "ok", "err", "try", "map", "filter", "acc", "rec",
     "len", "first", "push", "round", "today", "now",
     # effects
     "query", "insert", "update", "delete", "where", "order", "desc", "limit", "group", "fields",
     "count", "sum", "avg", "go", "msg", "fetch",
     # ui
     "col", "row", "text", "button", "on", "input", "number", "check", "select", "grid", "cols",
-    "each", "when", "link", "show", "title", "section", "bold", "muted",
+    "each", "when", "link", "show", "title", "section", "bold", "small",
     # patch
     "patch", "put", "drop", "ver",
 ]
@@ -53,10 +53,10 @@ ALTERNATIVES = {
     "title": ["h1", "heading"],
     "section": ["h2", "subtitle"],
     "ver": ["rev", "revision"],
-    "fold": ["reduce", "acc"],
-    "none": ["nil", "null"],
-    "pure": ["clean", "safe"],
-    "some": ["just", "val"],
+    "acc": ["fold", "reduce"],
+    "nil": ["none", "null"],
+    "small": ["muted", "dim"],
+    "some": ["val", "just"],
 }
 
 
@@ -69,7 +69,7 @@ def vip_edit(nodes: dict) -> tuple[list, list]:
     new_state = parse_all("(state vip bool false)")[0]
     new_total = parse_all(
         "(fn cart_total ((items (list CartItem)) (vip bool)) float pure"
-        " (let sub (fold items 0.0 (fn (a x) (+ a (* x.qty x.price)))))"
+        " (let sub (acc items 0.0 (fn (a x) (+ a (* x.qty x.price)))))"
         " (if vip (* sub 0.9) sub))"
     )[0]
     sales = dump(nodes["view:sales"])
@@ -167,7 +167,7 @@ def main() -> None:
         "",
         "## Keywords",
         "",
-        f"Keywords that take more than one token after a space: {', '.join(f'`{k}`' for k in multi) or 'none'}.",
+        f"Keywords that take more than one token after a space: {', '.join(f'`{k}`' for k in multi) or 'nil'}.",
         "",
         "| Keyword | Tokens after `(` | Tokens after space | Pieces after `(` |",
         "| :--- | ---: | ---: | :--- |",

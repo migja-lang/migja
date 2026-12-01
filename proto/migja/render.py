@@ -68,7 +68,7 @@ class Renderer:
             body = "".join(
                 "<tr>" + "".join(f"<td>{esc(show_value(r.get(c)))}</td>" for c in cols) + "</tr>" for r in rows
             )
-            empty = f'<tr><td colspan="{len(cols)}" class="muted">empty</td></tr>' if not rows else ""
+            empty = f'<tr><td colspan="{len(cols)}" class="small">empty</td></tr>' if not rows else ""
             return f"<table><thead><tr>{head}</tr></thead><tbody>{body}{empty}</tbody></table>"
         if h == "each":
             f = a[1]

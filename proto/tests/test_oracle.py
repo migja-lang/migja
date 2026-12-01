@@ -107,10 +107,10 @@ class CheckRejects(unittest.TestCase):
         self.reject("(patch (put (view report (col (grid (query sales) (cols day amount)))) (ver 1)))", "E_UNKNOWN_FIELD")
 
     def test_set_wrong_type(self):
-        self.reject('(patch (put (fn reset () none (uses state) (set new_price "abc"))))', "E_TYPE_MISMATCH")
+        self.reject('(patch (put (fn reset () nil (uses state) (set new_price "abc"))))', "E_TYPE_MISMATCH")
 
     def test_insert_missing_required_column(self):
-        self.reject('(patch (put (fn quick_add () none (uses db) (insert products (rec (name "x"))))))', "E_DB_MISSING_COL")
+        self.reject('(patch (put (fn quick_add () nil (uses db) (insert products (rec (name "x"))))))', "E_DB_MISSING_COL")
 
     def test_unknown_name_suggests(self):
         d = self.reject("(patch (put (fn grand () float (uses state) (cart_total carts))))", "E_UNKNOWN_NAME")
@@ -126,6 +126,16 @@ class CheckRejects(unittest.TestCase):
         # checkout: [5] the if, [3] its else branch (do ...), [1] the let, [2] the insert, [2] the rec,
         # [2] the (total ...) field, [1] its value: the (cart_total cart) call.
         self.assertEqual(d.path, "[5][3][1][2][2][2][1]")
+
+    def test_mistakes_seen_from_base_qwen3_8b(self):
+        # Taken from benchmark/results/preview-constrained.md: each must be rejected with a hint that names the fix.
+        d = self.reject('(patch (put (view product_form (row (check (state is_vip) "VIP"))) (ver 1)))', "E_BAD_FORM")
+        self.assertIn("(state NAME TYPE INITIAL)", d[0].repair_hint)
+        d = self.reject("(patch (put (view product_form (row (button \"Clear\" (on (fn () (set cart (list))))))) (ver 1)))",
+                        "E_UNKNOWN_FN")
+        self.assertIn("add a fn node", d[0].repair_hint)
+        d = self.reject('(patch (put (view product_form (row (button "Del" (on (delete_zero_stock))))) (ver 1)))', "E_UNKNOWN_FN")
+        self.assertIn("(put (fn delete_zero_stock", d[0].repair_hint)
 
     def test_drop_still_referenced_node(self):
         self.reject("(patch (drop fn:cart_total (ver 1)))", "E_UNKNOWN_FN")
@@ -146,7 +156,7 @@ class Patches(unittest.TestCase):
         patch = (
             "(patch (put (state vip bool false))"
             " (put (fn cart_total ((items (list CartItem)) (vip bool)) float pure"
-            "  (let sub (fold items 0.0 (fn (a x) (+ a (* x.qty x.price)))))"
+            "  (let sub (acc items 0.0 (fn (a x) (+ a (* x.qty x.price)))))"
             "  (if vip (* sub 0.9) sub)) (ver 1))"
             f" (put {sales} (ver 1)) (put {checkout} (ver 1)))"
         )
@@ -246,6 +256,44 @@ class Interpreter(unittest.TestCase):
     def sym(name):
         from migja.sexpr import Sym
         return Sym(name)
+
+
+class Grammar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from migja import gbnf
+        cls.gbnf = gbnf
+        cls.rules = gbnf.load(ROOT / "grammars" / "migja.gbnf")
+
+    def ok(self, text):
+        return self.gbnf.accepts(self.rules, text)
+
+    def test_every_reference_node_as_written(self):
+        from migja.sexpr import parse_all
+        # Split the source file into the original multi-line text of each node.
+        chunks = [c.strip() for c in APP.split("\n\n") if c.strip()]
+        self.assertEqual(len(chunks), 22)
+        for c in chunks:
+            self.assertEqual(len(parse_all(c)), 1)
+            self.assertTrue(self.ok(f"(patch (put {c}))"), c[:60])
+
+    def test_versions_and_drop(self):
+        self.assertTrue(self.ok("(patch (put (state vip bool false)) (put (state cart (list CartItem) (list)) (ver 3))\n  (drop view:report (ver 2)) (drop route:/sales (ver 1)))"))
+
+    def test_rejects_malformed_patches(self):
+        bad = [
+            "(patch (put (fn f () int pure 1))",            # unbalanced
+            "(patch (put (widget x (col (text 1)))))",       # unknown node kind
+            "(patch (put (fn f () int impure 1)))",          # bad effect
+            '(patch (put (state s str "open)))',             # unclosed string
+            "(patch (drop fn:f (ver x)))",                   # version is not an int
+            "(patch)",                                       # empty patch
+            "(put (state s int 0))",                         # missing (patch ...)
+            "(patch (put (table t (id integer pk))))",       # not a column type
+            "(patch (put (fn f () int (uses db disk) 1)))",  # unknown capability
+        ]
+        for b in bad:
+            self.assertFalse(self.ok(b), b)
 
 
 class Render(unittest.TestCase):

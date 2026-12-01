@@ -29,6 +29,9 @@ training/outputs/
 *.db
 *.migja.json.tmp
 
+# Downloaded tools (llama.cpp binaries)
+.tools/
+
 # Benchmark scratch (final reports in benchmark/results/ are committed)
 benchmark/runs/
 logs/

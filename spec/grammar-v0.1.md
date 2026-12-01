@@ -22,7 +22,7 @@ COL    := (NAME TYPE MOD*)        MOD := pk | auto | unique | (default LIT) | (r
 FIELD  := (NAME TYPE)
 PARAM  := (NAME TYPE)
 EFFECT := pure | (uses CAP+)      CAP := db | state | ui | http
-TYPE   := int | float | str | bool | date | none | (list TYPE) | (opt TYPE) | TYPE_NAME | TABLE_NAME
+TYPE   := int | float | str | bool | date | nil | (list TYPE) | (opt TYPE) | TYPE_NAME | TABLE_NAME
 ```
 
 A table name used as a type means one row of that table. Keep nodes small: a large screen is split into several `view` nodes composed with `show`, so an edit only rewrites the node it touches.
@@ -33,15 +33,15 @@ The body of a `fn` is a sequence of expressions; the last one is the result.
 
 | Form | Meaning |
 | :--- | :--- |
-| `12` `1.5` `"text"` `true` `false` `none` | Literals |
+| `12` `1.5` `"text"` `true` `false` `nil` | Literals |
 | `x` `x.qty` | Name, field access |
 | `(let NAME EXPR)` | Bind a name for the rest of the sequence |
 | `(set STATE EXPR)` | Write a state node (needs `state`) |
 | `(do EXPR+)` | Sequence; value of the last |
 | `(if C A B)` | Conditional |
-| `(match E (PAT EXPR)+)` | Pattern match. `PAT := LIT \| _ \| none \| (some x) \| (ok x) \| (err x)` |
+| `(match E (PAT EXPR)+)` | Pattern match. `PAT := LIT \| _ \| nil \| (some x) \| (ok x) \| (err x)` |
 | `(fn (NAME*) EXPR)` | Anonymous function; parameter types are inferred |
-| `(map L F)` `(filter L F)` `(fold L INIT F)` | Collections |
+| `(map L F)` `(filter L F)` `(acc L INIT F)` | Collections |
 | `(rec (NAME EXPR)+)` `(list EXPR*)` | Record and list constructors |
 | `(ok E)` `(err E)` `(try E)` | Explicit errors; `try` unwraps `ok` or returns the `err` |
 | `(NAME ARG*)` | Call a `fn` node or a builtin |
@@ -75,7 +75,7 @@ Views may also call `query`: a view re-reads its queries when the tables they re
 | Form | Meaning |
 | :--- | :--- |
 | `(col UI+)` `(row UI+)` | Vertical and horizontal layout |
-| `(text EXPR STYLE?)` | Text. `STYLE := title \| section \| bold \| muted` |
+| `(text EXPR STYLE?)` | Text. `STYLE := title \| section \| bold \| small` |
 | `(button EXPR (on CALL))` | Button; `CALL` is a call to a `fn` node |
 | `(input STATE)` `(number STATE)` `(check STATE)` | Inputs bound to a state node |
 | `(select STATE EXPR)` | Dropdown; `EXPR` yields records with `value` and `label` |
@@ -99,6 +99,8 @@ The model changes the program only through a patch:
 ```
 
 A patch applies atomically: if any operation fails the check, nothing is written. A stale revision fails with `E_STALE_REV` and the model must re-query the node. Revision numbers stand in for content hashes in the model-facing language because they cost fewer tokens; the engine still keeps content hashes internally.
+
+Open question: the base model forgot `(ver N)` in every replace (see `benchmark/results/step-1-report.md`). Whether to keep it mandatory is decided with pilot data.
 
 ## 6. Queries
 

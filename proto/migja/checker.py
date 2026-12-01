@@ -1,7 +1,7 @@
 """Static checker: types, capabilities, database schema and UI bindings.
 
 Types are plain values:
-  "int" "float" "str" "bool" "date" "none" "any"
+  "int" "float" "str" "bool" "date" "nil" "any"
   ("list", T) ("opt", T) ("rec", NAME) ("anon", ((field, T), ...)) ("result", T, E)
 """
 
@@ -14,10 +14,10 @@ from .diagnostics import Diagnostic
 from .graph import IDENT, Graph
 from .sexpr import Sym, dump
 
-PRIMS = {"int", "float", "str", "bool", "date", "none"}
+PRIMS = {"int", "float", "str", "bool", "date", "nil"}
 COL_TYPES = {"int", "float", "str", "bool", "date"}
 CAPS = {"db", "state", "ui", "http"}
-STYLES = {"title", "section", "bold", "muted"}
+STYLES = {"title", "section", "bold", "small"}
 ARITH = {"+", "-", "*", "/", "%"}
 COMPARE = {"<", "<=", ">", ">="}
 EQUALITY = {"=", "!="}
@@ -25,7 +25,7 @@ LOGIC = {"and", "or", "not"}
 AGGS = {"count", "sum", "avg", "min", "max"}
 BUILTINS = {"len", "first", "push", "str", "round", "today", "now"}
 SPECIAL = {
-    "let", "set", "do", "if", "match", "fn", "map", "filter", "fold", "rec", "list", "ok", "err", "try",
+    "let", "set", "do", "if", "match", "fn", "map", "filter", "acc", "rec", "list", "ok", "err", "try",
     "query", "insert", "update", "delete", "go", "msg", "fetch",
 }
 UI_FORMS = ["col", "row", "text", "button", "input", "number", "check", "select", "grid", "each", "when", "link", "show"]
@@ -107,7 +107,7 @@ class Checker:
         if isinstance(form, list) and len(form) == 2 and form[0] in (Sym("list"), Sym("opt")):
             return (form[0].name, self.parse_type(form[1], node_id, path + "[1]"))
         self.err("E_BAD_TYPE", node_id, f"'{dump(form)}' is not a type.", path,
-                 hint="Use int, float, str, bool, date, none, (list T), (opt T) or a type/table name.")
+                 hint="Use int, float, str, bool, date, nil, (list T), (opt T) or a type/table name.")
         return ANY
 
     def fields_of(self, t):
@@ -288,7 +288,7 @@ class Checker:
             return
         ctx = Ctx(n.id, caps, env=dict(params))
         t = self.seq(n.form[5:], ctx, 5)
-        if ret != "none" and not self.compatible(ret, t):
+        if ret != "nil" and not self.compatible(ret, t):
             self.err("E_TYPE_MISMATCH", n.id, f"Function returns {fmt(t)} but declares {fmt(ret)}.", f"[{len(n.form) - 1}]",
                      hint=f"Change the declared type to {fmt(t)} or the last expression.")
 
@@ -331,7 +331,7 @@ class Checker:
 
     # ---- expressions ---------------------------------------------------------
     def seq(self, exprs, ctx, start, prefix=""):
-        t = "none"
+        t = "nil"
         ctx = ctx.child()
         for i, e in enumerate(exprs):
             path = f"{prefix}[{start + i}]"
@@ -340,7 +340,7 @@ class Checker:
                     self.err("E_BAD_FORM", ctx.node_id, "let must be (let NAME EXPR).", path)
                     continue
                 ctx.env[e[1].name] = self.expr(e[2], ctx, path + "[2]")
-                t = "none"
+                t = "nil"
             else:
                 t = self.expr(e, ctx, path)
         return t
@@ -379,7 +379,7 @@ class Checker:
             return "str"
         if isinstance(e, Sym):
             n = e.name
-            if n == "none":
+            if n == "nil":
                 return ("opt", ANY)
             parts = n.split(".")
             t = self.resolve(parts[0], ctx, path)
@@ -540,24 +540,24 @@ class Checker:
 
     def f_set(self, e, ctx, path):
         if not self.arity(e, 2, ctx, path, "(set STATE EXPR)"):
-            return "none"
+            return "nil"
         target = e[1].name if isinstance(e[1], Sym) else None
         t = self.expr(e[2], ctx, path + "[2]")
         if target not in self.states:
             self.err("E_NOT_STATE", ctx.node_id, f"'{dump(e[1])}' is not a state node.", path + "[1]", self.states,
                      self.suggest(str(target), self.states))
-            return "none"
+            return "nil"
         if ctx.in_view or "state" not in ctx.caps:
             self.need("state", ctx, path, f"(set {target} ...)")
         self.dep(ctx.node_id, f"state:{target}")
         if not self.compatible(self.states[target], t):
             self.err("E_TYPE_MISMATCH", ctx.node_id, f"State '{target}' holds {fmt(self.states[target])}, got {fmt(t)}.", path + "[2]")
-        return "none"
+        return "nil"
 
     def f_do(self, e, ctx, path):
         if len(e) < 2:
             self.err("E_BAD_FORM", ctx.node_id, "(do) needs at least one expression.", path)
-            return "none"
+            return "nil"
         return self.seq(e[1:], ctx, 1, path)
 
     def f_if(self, e, ctx, path):
@@ -569,8 +569,8 @@ class Checker:
         a, b = self.expr(e[2], ctx, path + "[2]"), self.expr(e[3], ctx, path + "[3]")
         u = self.unify(a, b)
         if u is None:
-            if "none" in (a, b):
-                return "none"
+            if "nil" in (a, b):
+                return "nil"
             self.err("E_TYPE_MISMATCH", ctx.node_id, f"if branches have different types: {fmt(a)} and {fmt(b)}.", path)
             return ANY
         return u
@@ -599,15 +599,15 @@ class Checker:
                     is_res = isinstance(st, tuple) and st[0] == "result"
                     inner = (st[1] if kind == "ok" else st[2]) if is_res else ANY
                 sub.env[pat[1].name] = inner
-            elif pat in (Sym("_"), Sym("none")) or isinstance(pat, (int, float, str, bool)):
+            elif pat in (Sym("_"), Sym("nil")) or isinstance(pat, (int, float, str, bool)):
                 pass
             else:
-                self.err("E_BAD_FORM", ctx.node_id, f"Unknown pattern {dump(pat)}.", cp, ["_", "none", "(some x)", "(ok x)", "(err x)", "LITERAL"])
+                self.err("E_BAD_FORM", ctx.node_id, f"Unknown pattern {dump(pat)}.", cp, ["_", "nil", "(some x)", "(ok x)", "(err x)", "LITERAL"])
             t = self.expr(body, sub, cp + "[1]")
             u = self.unify(result, t)
             if u is None:
-                if "none" in (result, t):
-                    result = "none"
+                if "nil" in (result, t):
+                    result = "nil"
                     continue
                 self.err("E_TYPE_MISMATCH", ctx.node_id, f"match clauses have different types: {fmt(result)} and {fmt(t)}.", cp)
             else:
@@ -627,7 +627,7 @@ class Checker:
         return self.expr(f[2], sub, path + "[2]")
 
     def f_fn(self, e, ctx, path):
-        self.err("E_BAD_FORM", ctx.node_id, "Anonymous functions are only allowed as the last argument of map, filter, fold or each.", path)
+        self.err("E_BAD_FORM", ctx.node_id, "Anonymous functions are only allowed as the last argument of map, filter, acc or each.", path)
         return ANY
 
     def list_elem(self, t, ctx, path, form):
@@ -654,14 +654,14 @@ class Checker:
             self.err("E_TYPE_MISMATCH", ctx.node_id, f"filter function must return bool, got {fmt(b)}.", path + "[2]")
         return ("list", elem)
 
-    def f_fold(self, e, ctx, path):
-        if not self.arity(e, 3, ctx, path, "(fold LIST INIT (fn (acc x) EXPR))"):
+    def f_acc(self, e, ctx, path):
+        if not self.arity(e, 3, ctx, path, "(acc LIST INIT (fn (acc x) EXPR))"):
             return ANY
-        elem = self.list_elem(self.expr(e[1], ctx, path + "[1]"), ctx, path + "[1]", "fold")
+        elem = self.list_elem(self.expr(e[1], ctx, path + "[1]"), ctx, path + "[1]", "acc")
         init = self.expr(e[2], ctx, path + "[2]")
         body = self.lam(e[3], [init, elem], ctx, path + "[3]")
         if not self.compatible(init, body):
-            self.err("E_TYPE_MISMATCH", ctx.node_id, f"fold starts with {fmt(init)} but the function returns {fmt(body)}.", path + "[3]",
+            self.err("E_TYPE_MISMATCH", ctx.node_id, f"acc starts with {fmt(init)} but the function returns {fmt(body)}.", path + "[3]",
                      hint="Make the initial value the same type, e.g. 0.0 instead of 0 for a float total.")
         return init
 
@@ -835,13 +835,13 @@ class Checker:
         self.need("ui", ctx, path, "go")
         if self.arity(e, 1, ctx, path, "(go PATH)"):
             self.expr(e[1], ctx, path + "[1]")
-        return "none"
+        return "nil"
 
     def f_msg(self, e, ctx, path):
         self.need("ui", ctx, path, "msg")
         if self.arity(e, 1, ctx, path, "(msg EXPR)"):
             self.expr(e[1], ctx, path + "[1]")
-        return "none"
+        return "nil"
 
     def f_fetch(self, e, ctx, path):
         self.need("http", ctx, path, "fetch")
@@ -887,8 +887,13 @@ class Checker:
             call = a[1][1]
             if not (isinstance(call, list) and call and isinstance(call[0], Sym) and call[0].name in self.fns):
                 head = dump(call[0]) if isinstance(call, list) and call else dump(call)
+                if head == "fn":
+                    hint = "Inline functions are not allowed here: add a fn node with (uses ...) and call it, e.g. (on (clear_cart))."
+                else:
+                    hint = (self.suggest(head, self.fns) or
+                            f"Add the node in the same patch: (put (fn {head} () nil (uses ...) BODY)).")
                 self.err("E_UNKNOWN_FN", ctx.node_id, f"(on ...) must call a fn node, got '{head}'.", path + "[2][1]",
-                         self.fns, self.suggest(head, self.fns))
+                         self.fns, hint)
                 return
             name = call[0].name
             params = self.fns[name][0]
@@ -901,8 +906,9 @@ class Checker:
                     self.err("E_TYPE_MISMATCH", ctx.node_id, f"Argument '{params[i][0]}' of '{name}' expects {fmt(params[i][1])}, got {fmt(t)}.",
                              f"{path}[2][1][{i + 1}]")
         elif h in ("input", "number", "check"):
-            if len(a) != 1:
-                self.err("E_BAD_FORM", ctx.node_id, f"({h} STATE).", path)
+            if len(a) != 1 or not isinstance(a[0], Sym):
+                self.err("E_BAD_FORM", ctx.node_id, f"({h} STATE) takes the name of a state node, got {dump(u)}.", path,
+                         hint=f"Declare the state with (put (state NAME TYPE INITIAL)) and write ({h} NAME); labels go in a (text ...).")
                 return
             allowed = {"input": {"str"}, "number": {"int", "float"}, "check": {"bool"}}[h]
             self.state_ref(a[0], ctx, path + "[1]", allowed, h)

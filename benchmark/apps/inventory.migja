@@ -18,23 +18,23 @@
 
 (state pick_qty int 1)
 
-(fn add_product () none (uses db state ui)
+(fn add_product () nil (uses db state ui)
   (insert products (rec (name new_name) (price new_price) (stock new_stock)))
   (set new_name "")
   (msg "Product added"))
 
 (fn cart_total ((items (list CartItem))) float pure
-  (fold items 0.0 (fn (a x) (+ a (* x.qty x.price)))))
+  (acc items 0.0 (fn (a x) (+ a (* x.qty x.price)))))
 
-(fn add_to_cart () none (uses db state ui)
+(fn add_to_cart () nil (uses db state ui)
   (match (first (query products (where (= id pick_product))))
-    (none (msg "Pick a product"))
+    (nil (msg "Pick a product"))
     ((some p)
       (if (> pick_qty p.stock)
         (msg "Not enough stock")
         (set cart (push cart (rec (product p.id) (name p.name) (qty pick_qty) (price p.price))))))))
 
-(fn checkout () none (uses db state ui)
+(fn checkout () nil (uses db state ui)
   (if (= (len cart) 0)
     (msg "Cart is empty")
     (do

@@ -26,7 +26,7 @@ body{{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330
 #app{{max-width:960px;margin:0 auto;padding:16px 24px}}
 .col{{display:flex;flex-direction:column;gap:12px}} .col>button,.col>select,.col>input{{align-self:flex-start}} .row{{display:flex;flex-wrap:wrap;gap:8px;align-items:center}}
 h1{{font-size:1.6rem;margin:8px 0}} h2{{font-size:1.15rem;margin:8px 0}} p{{margin:0}}
-.bold{{font-weight:700}} .muted{{color:#6b7280}}
+.bold{{font-weight:700}} .small{{color:#6b7280;font-size:.9em}}
 input,select,button{{font:inherit;padding:6px 10px;border:1px solid #c9ced6;border-radius:6px;background:#fff}}
 button{{background:#2563eb;color:#fff;border-color:#2563eb;cursor:pointer}} button:hover{{background:#1d4ed8}}
 table{{border-collapse:collapse;background:#fff;width:100%}} th,td{{border:1px solid #e3e6eb;padding:6px 10px;text-align:left}}

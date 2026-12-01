@@ -42,7 +42,7 @@ The toolchain SHALL export the Migja patch and expression grammar as GBNF so tha
 - THEN 0 patches MAY fail to parse.
 
 ### Requirement: Readable, Measured Keywords
-Every keyword and operator in the Migja surface SHALL be chosen by measurement: it MUST be a single token in the Qwen tokenizer, and among candidate spellings the project SHOULD pick the one the base model assigns highest probability in context.
+Every keyword and operator in the Migja surface SHALL be chosen by measurement, in the position where it appears: among candidate spellings the project SHOULD pick the one the base model assigns the highest probability in context, preferring single-token spellings. A two-token spelling MAY be kept when every single-token alternative scores clearly lower (more than 1.0 nats), and a measured winner MAY be rejected when its usual meaning in other languages would mislead (recorded with the reason in `benchmark/results/step-1-report.md`).
 
 #### Scenario: Rejecting a cryptic glyph
 - GIVEN a candidate operator that is a non-English symbol or splits into more than one Qwen token
