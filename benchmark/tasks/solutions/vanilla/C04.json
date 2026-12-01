@@ -1,0 +1,12 @@
+[
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/top\">Top</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "@app.get(\"/top\")\ndef page_top():\n    with connect() as con:\n        rows = con.execute(\n            \"SELECT p.name, SUM(i.qty) AS units FROM sale_items i \"\n            \"JOIN products p ON p.id = i.product \"\n            \"GROUP BY i.product ORDER BY units DESC, p.name LIMIT 5\"\n        ).fetchall()\n    trs = \"\".join(f\"<tr><td>{html.escape(n)}</td><td>{u}</td></tr>\" for n, u in rows)\n    body = f\"\"\"\n      <h1>Top</h1>{NAV}\n      <table id=\"top\"><thead><tr><th>name</th><th>units</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Top\", body)\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ }
+]

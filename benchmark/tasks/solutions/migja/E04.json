@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid cart (cols name qty price))",
+  "new": "(grid (map cart (fn (x) (rec (name x.name) (qty x.qty) (price x.price) (subtotal (* x.qty x.price))))) (cols name qty price subtotal))"
+ }
+]

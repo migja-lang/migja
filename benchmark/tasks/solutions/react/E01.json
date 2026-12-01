@@ -1,0 +1,27 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [cart, setCart] = useState([])\n  const [msg, setMsg] = useState('')",
+  "new": "  const [cart, setCart] = useState([])\n  const [vip, setVip] = useState(false)\n  const [msg, setMsg] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "  const total = cart.reduce((s, l) => s + l.qty * l.price, 0)",
+  "new": "  const subtotal = cart.reduce((s, l) => s + l.qty * l.price, 0)\n  const total = vip ? Math.round(subtotal * 90) / 100 : subtotal"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        items: cart.map((l) => ({ product: l.product, qty: l.qty, price: l.price })),",
+  "new": "        items: cart.map((l) => ({ product: l.product, qty: l.qty, price: l.price })),\n        vip,"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <p>Total: {total}</p>",
+  "new": "      <label>VIP<input type=\"checkbox\" checked={vip} onChange={(e) => setVip(e.target.checked)} /></label>\n      <p>Total: {total}</p>"
+ },
+ {
+  "file": "server.py",
+  "old": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)",
+  "new": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)\n        if data.get(\"vip\"):\n            total = round(total * 0.9, 2)"
+ }
+]

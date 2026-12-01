@@ -1,0 +1,42 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [cart, setCart] = useState([])\n  const [msg, setMsg] = useState('')",
+  "new": "  const [cart, setCart] = useState([])\n  const [payment, setPayment] = useState('cash')\n  const [msg, setMsg] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        items: cart.map((l) => ({ product: l.product, qty: l.qty, price: l.price })),",
+  "new": "        items: cart.map((l) => ({ product: l.product, qty: l.qty, price: l.price })),\n        payment,"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <button onClick={checkout}>Checkout</button>",
+  "new": "      <select value={payment} onChange={(e) => setPayment(e.target.value)}>\n        <option value=\"cash\">cash</option>\n        <option value=\"card\">card</option>\n      </select>\n      <button onClick={checkout}>Checkout</button>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          <tr>\n            <th>day</th>\n            <th>total</th>\n          </tr>",
+  "new": "          <tr>\n            <th>day</th>\n            <th>total</th>\n            <th>payment</th>\n          </tr>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {sales.map((s, i) => (\n            <tr key={i}>\n              <td>{s.day}</td>\n              <td>{s.total}</td>\n            </tr>\n          ))}",
+  "new": "          {sales.map((s, i) => (\n            <tr key={i}>\n              <td>{s.day}</td>\n              <td>{s.total}</td>\n              <td>{s.payment}</td>\n            </tr>\n          ))}"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sales (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            day TEXT,\n            total REAL\n        );",
+  "new": "        CREATE TABLE IF NOT EXISTS sales (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            day TEXT,\n            total REAL,\n            payment TEXT\n        );"
+ },
+ {
+  "file": "server.py",
+  "old": "        cur = con.execute(\n            \"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total)\n        )",
+  "new": "        payment = data.get(\"payment\")\n        cur = con.execute(\n            \"INSERT INTO sales (day, total, payment) VALUES (?, ?, ?)\", (day, total, payment)\n        )"
+ },
+ {
+  "file": "server.py",
+  "old": "    rows = con.execute(\"SELECT day, total FROM sales ORDER BY day DESC\").fetchall()",
+  "new": "    rows = con.execute(\"SELECT day, total, payment FROM sales ORDER BY day DESC\").fetchall()"
+ }
+]

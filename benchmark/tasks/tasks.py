@@ -47,6 +47,8 @@ def nav_to(page, app, link_text, path):
     expect(page.get_by_role("link", name=link_text, exact=True).first).to_be_visible()
     page.get_by_role("link", name=link_text, exact=True).first.click()
     page.wait_for_url(re.compile(re.escape(path) + r"$"))
+    # Client-side routers change the URL before the new screen has fetched its data.
+    page.wait_for_load_state("networkidle")
 
 
 def press_tab(page, placeholder):

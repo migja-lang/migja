@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(fn add_to_cart () nil (uses db state ui)\n  (match (first (query products (where (= id pick_product))))\n    (nil (msg \"Pick a product\"))\n    ((some p)\n      (if (> pick_qty p.stock)\n        (msg \"Not enough stock\")\n        (set cart (push cart (rec (product p.id) (name p.name) (qty pick_qty) (price p.price))))))))",
+  "new": "(fn add_to_cart () nil (uses db state ui)\n  (match (first (query products (where (= id pick_product))))\n    (nil (msg \"Pick a product\"))\n    ((some p)\n      (if (> (+ (qty_in_cart cart p.id) pick_qty) p.stock)\n        (msg \"Not enough stock\")\n        (set cart\n          (if (> (qty_in_cart cart p.id) 0)\n            (map cart (fn (x) (if (= x.product p.id) (rec (product x.product) (name x.name) (qty (+ x.qty pick_qty)) (price x.price)) x)))\n            (push cart (rec (product p.id) (name p.name) (qty pick_qty) (price p.price)))))))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn qty_in_cart ((items (list CartItem)) (pid int)) int pure\n  (acc items 0 (fn (a x) (if (= x.product pid) (+ a x.qty) a))))\n"
+ }
+]

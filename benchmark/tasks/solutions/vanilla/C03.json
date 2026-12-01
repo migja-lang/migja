@@ -1,0 +1,12 @@
+[
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/daily\">Daily</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "@app.get(\"/daily\")\ndef page_daily():\n    with connect() as con:\n        rows = con.execute(\n            \"SELECT day, SUM(total), COUNT(*) FROM sales GROUP BY day ORDER BY day DESC\"\n        ).fetchall()\n    trs = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(t)}</td><td>{c}</td></tr>\" for d, t, c in rows\n    )\n    body = f\"\"\"\n      <h1>Daily</h1>{NAV}\n      <table id=\"daily\"><thead><tr><th>day</th><th>total</th><th>sales</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Daily\", body)\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ }
+]

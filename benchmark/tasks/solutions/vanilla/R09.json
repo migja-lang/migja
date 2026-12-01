@@ -1,0 +1,12 @@
+[
+  {
+    "file": "static/app.js",
+    "old": "async function checkout() {\n  const r = await fetch(\"/api/sales\", {",
+    "new": "async function checkout() {\n  if (CART.length === 0) {\n    showMsg(\"Cart is empty\");\n    return;\n  }\n  const r = await fetch(\"/api/sales\", {"
+  },
+  {
+    "file": "server.py",
+    "old": "    con = connect()",
+    "new": "    if not sale.items:\n        return JSONResponse({\"ok\": False, \"error\": \"empty cart\"}, status_code=400)\n    con = connect()"
+  }
+]

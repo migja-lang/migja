@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <button onClick={checkout}>Checkout</button>",
+  "new": "      <button onClick={checkout}>Checkout</button>\n      <button onClick={() => setCart([])}>Clear cart</button>"
+ }
+]

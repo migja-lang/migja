@@ -1,0 +1,72 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [products, setProducts] = useState([])\n  const [name, setName] = useState('')",
+  "new": "  const [products, setProducts] = useState([])\n  const [categories, setCategories] = useState([])\n  const [category, setCategory] = useState('')\n  const [name, setName] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "  const load = () =>\n    fetch('/api/products')\n      .then((r) => r.json())\n      .then(setProducts)",
+  "new": "  const load = () => {\n    fetch('/api/products')\n      .then((r) => r.json())\n      .then(setProducts)\n    fetch('/api/categories')\n      .then((r) => r.json())\n      .then(setCategories)\n  }"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      body: JSON.stringify({ name, price: Number(price), stock: Number(stock) }),",
+  "new": "      body: JSON.stringify({ name, price: Number(price), stock: Number(stock), category_id: category ? Number(category) : null }),"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          <tr>\n            <th>name</th>\n            <th>price</th>\n            <th>stock</th>\n          </tr>",
+  "new": "          <tr>\n            <th>name</th>\n            <th>price</th>\n            <th>stock</th>\n            <th>category</th>\n          </tr>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {products.map((p) => (\n            <tr key={p.id}>\n              <td>{p.name}</td>\n              <td>{p.price}</td>\n              <td>{p.stock}</td>\n            </tr>\n          ))}",
+  "new": "          {products.map((p) => (\n            <tr key={p.id}>\n              <td>{p.name}</td>\n              <td>{p.price}</td>\n              <td>{p.stock}</td>\n              <td>{p.category}</td>\n            </tr>\n          ))}"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <button onClick={add}>Add</button>",
+  "new": "        <select value={category} onChange={(e) => setCategory(e.target.value)}>\n          <option value=\"\"></option>\n          {categories.map((c) => (\n            <option key={c.id} value={c.id}>{c.name}</option>\n          ))}\n        </select>\n        <button onClick={add}>Add</button>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Categories() {\n  const [categories, setCategories] = useState([])\n  const [name, setName] = useState('')\n  const load = () =>\n    fetch('/api/categories')\n      .then((r) => r.json())\n      .then(setCategories)\n  useEffect(() => {\n    load()\n  }, [])\n  const add = async () => {\n    await fetch('/api/categories', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ name }),\n    })\n    setName('')\n    load()\n  }\n  return (\n    <div>\n      <h1>Categories</h1>\n      <div>\n        <input placeholder=\"category_name\" value={name} onChange={(e) => setName(e.target.value)} />\n        <button onClick={add}>Add category</button>\n      </div>\n      <ul>\n        {categories.map((c) => (\n          <li key={c.id}>{c.name}</li>\n        ))}\n      </ul>\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <Link to=\"/categories\">Categories</Link>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/categories\" element={<Categories />} />\n      </Routes>"
+ },
+ {
+  "file": "server.py",
+  "old": "            stock INTEGER DEFAULT 0\n        );",
+  "new": "            stock INTEGER DEFAULT 0,\n            category_id INTEGER\n        );"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        \"\"\"",
+  "new": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        CREATE TABLE IF NOT EXISTS categories (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            name TEXT\n        );\n        \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "    rows = con.execute(\n        \"SELECT id, name, price, stock FROM products ORDER BY name\"\n    ).fetchall()",
+  "new": "    rows = con.execute(\n        \"SELECT p.id, p.name, p.price, p.stock, COALESCE(c.name, '') AS category \"\n        \"FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.name\"\n    ).fetchall()"
+ },
+ {
+  "file": "server.py",
+  "old": "    name = data[\"name\"]\n    price = float(data[\"price\"])\n    stock = int(data[\"stock\"])\n    con = get_con()\n    cur = con.execute(\n        \"INSERT OR IGNORE INTO products (name, price, stock) VALUES (?, ?, ?)\",\n        (name, price, stock),\n    )",
+  "new": "    name = data[\"name\"]\n    price = float(data[\"price\"])\n    stock = int(data[\"stock\"])\n    category_id = data.get(\"category_id\")\n    con = get_con()\n    cur = con.execute(\n        \"INSERT OR IGNORE INTO products (name, price, stock, category_id) VALUES (?, ?, ?, ?)\",\n        (name, price, stock, category_id),\n    )"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/categories\")\ndef list_categories():\n    con = get_con()\n    rows = con.execute(\"SELECT id, name FROM categories ORDER BY name\").fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n@app.post(\"/api/categories\")\nasync def add_category(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\"INSERT INTO categories (name) VALUES (?)\", (data[\"name\"],))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ }
+]

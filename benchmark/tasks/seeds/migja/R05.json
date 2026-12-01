@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(query sales (order day desc))",
+  "new": "(query sales (order day))"
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "file": "server.py",
+  "old": "\"SELECT day, total FROM sales ORDER BY day ASC\"",
+  "new": "\"SELECT day, total FROM sales ORDER BY day DESC\""
+ }
+]

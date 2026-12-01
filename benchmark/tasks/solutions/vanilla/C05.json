@@ -1,0 +1,17 @@
+[
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/restock\">Restock</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class Restock(BaseModel):\n    product: int\n    qty: int\n\n\n@app.get(\"/restock\")\ndef page_restock():\n    with connect() as con:\n        products = con.execute(\"SELECT id, name FROM products ORDER BY name\").fetchall()\n    options = '<option value=\"\"></option>' + \"\".join(\n        f'<option value=\"{pid}\">{html.escape(n)}</option>' for pid, n in products\n    )\n    body = f\"\"\"\n      <h1>Restock</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <select id=\"product\">{options}</select>\n        <input placeholder=\"restock_qty\" type=\"number\">\n        <button onclick=\"restock()\">Restock</button>\n      </div>\n    \"\"\"\n    return shell(\"Restock\", body)\n\n\n@app.post(\"/api/restock\")\ndef do_restock(r: Restock):\n    with connect() as con:\n        con.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (int(r.qty), r.product))\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function restock() {\n  const sel = document.getElementById(\"product\");\n  const id = sel ? sel.value : \"\";\n  const qty = parseInt(val(\"restock_qty\") || \"0\", 10);\n  if (!id) {\n    showMsg(\"Pick a product\");\n    return;\n  }\n  const r = await fetch(\"/api/restock\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ product: parseInt(id, 10), qty: qty }),\n  });\n  if (r.ok) showMsg(\"Stock updated\");\n}\n\nfunction showMsg(text) {"
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid (query products (order name)) (cols name price stock))",
+  "new": "(input search)\n    (grid (if (= search \"\") (query products (order name)) (query products (where (= name search)) (order name))) (cols name price stock))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state search str \"\")\n"
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(text (str \"Total: \" (cart_total cart)) bold)",
+  "new": "(text (str \"Total: \" (sale_total cart)) bold)"
+ },
+ {
+  "file": "app.migja",
+  "old": "(total (cart_total cart))",
+  "new": "(total (sale_total cart))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn sale_total ((items (list CartItem))) float pure\n  (do\n    (let t (cart_total items))\n    (if (> t 50000.0) (* t 0.9) (if (> t 10000.0) (* t 0.95) t))))\n"
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(table products (id int pk auto) (name str unique) (price float) (stock int (default 0)))",
+  "new": "(table products (id int pk auto) (name str unique) (price float) (stock int (default 0)) (featured bool (default false)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(show product_form)))",
+  "new": "(show product_form)\n    (each (query products (order name)) (fn (p) (row (text p.name) (when p.featured (text \"5%\")) (button \"destacar producto\" (on (feature_product p.id))))))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn feature_product ((pid int)) nil (uses db ui)\n  (update products (where (= id pid)) (rec (featured true)))\n  (msg \"5% comision\"))\n"
+ }
+]

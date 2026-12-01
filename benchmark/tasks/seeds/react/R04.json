@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const low = products.filter((p) => p.stock < 5)",
+  "new": "  const low = products.filter((p) => p.stock <= 5)"
+ }
+]

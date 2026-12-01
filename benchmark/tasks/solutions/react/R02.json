@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    if (!p) {",
+  "new": "    if (!p || q > p.stock) {"
+ }
+]

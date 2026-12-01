@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Out of stock\" \"/out\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(view out\n  (col\n    (show nav)\n    (text \"Out of stock\" title)\n    (grid (query products (where (= stock 0))) (cols name price))))\n\n(route \"/out\" out)\n"
+ }
+]

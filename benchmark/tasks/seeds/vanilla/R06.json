@@ -1,0 +1,7 @@
+[
+  {
+    "file": "static/app.js",
+    "old": "    const el = document.querySelector('[placeholder=\"new_name\"]');\n    if (el) el.value = \"\";\n    showMsg(\"Product added\");",
+    "new": "    showMsg(\"Product added\");"
+  }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid cart (cols name qty price))\n    (text (str \"Total: \" (cart_total cart)) bold)",
+  "new": "(grid cart (cols name qty price))\n    (check vip)\n    (text (str \"Total: \" (sale_total cart vip)) bold)"
+ },
+ {
+  "file": "app.migja",
+  "old": "(total (cart_total cart))",
+  "new": "(total (sale_total cart vip))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state vip bool false)\n\n(fn sale_total ((items (list CartItem)) (is_vip bool)) float pure\n  (if is_vip (* (cart_total items) 0.9) (cart_total items)))\n"
+ }
+]

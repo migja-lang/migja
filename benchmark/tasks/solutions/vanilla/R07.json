@@ -1,0 +1,7 @@
+[
+  {
+    "file": "server.py",
+    "old": "        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, 0))",
+    "new": "        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))"
+  }
+]

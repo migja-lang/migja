@@ -1,0 +1,12 @@
+[
+ {
+  "file": "static/app.js",
+  "old": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}",
+  "new": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  total = Math.round(total * 1.1 * 100) / 100;\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}"
+ },
+ {
+  "file": "server.py",
+  "old": "        day = dt.date.today().isoformat()\n        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))",
+  "new": "        total = round(total * 1.1, 2)\n        day = dt.date.today().isoformat()\n        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))"
+ }
+]

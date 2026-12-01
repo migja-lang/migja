@@ -1,0 +1,7 @@
+[
+  {
+    "file": "server.py",
+    "old": "                (sale_id, product, qty, price),",
+    "new": "                (sale_id, product, qty, qty * price),"
+  }
+]

@@ -1,0 +1,27 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <a href=\"/daily\">Daily</a>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/daily\" element={<Daily />} />\n      </Routes>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Daily() {\n  const [rows, setRows] = useState([])\n  useEffect(() => {\n    fetch('/api/daily')\n      .then((r) => r.json())\n      .then(setRows)\n  }, [])\n  return (\n    <div>\n      <h1>Daily</h1>\n      <table>\n        <thead>\n          <tr>\n            <th>day</th>\n            <th>total</th>\n            <th>sales</th>\n          </tr>\n        </thead>\n        <tbody>\n          {rows.map((r, i) => (\n            <tr key={i}>\n              <td>{r.day}</td>\n              <td>{r.total}</td>\n              <td>{r.sales}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/daily\")\ndef daily():\n    con = get_con()\n    rows = con.execute(\n        \"SELECT day, SUM(total) AS total, COUNT(*) AS sales FROM sales GROUP BY day ORDER BY day DESC\"\n    ).fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n# Serve built frontend assets."
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")",
+  "new": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")\n\n\n@app.get(\"/{full_path:path}\")\ndef spa_fallback(full_path: str):\n    return FileResponse(DIST / \"index.html\")"
+ }
+]

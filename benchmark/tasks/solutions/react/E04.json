@@ -1,0 +1,12 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "          <tr>\n            <th>name</th>\n            <th>qty</th>\n            <th>price</th>\n          </tr>",
+  "new": "          <tr>\n            <th>name</th>\n            <th>qty</th>\n            <th>price</th>\n            <th>subtotal</th>\n          </tr>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {cart.map((l, i) => (\n            <tr key={i}>\n              <td>{l.name}</td>\n              <td>{l.qty}</td>\n              <td>{l.price}</td>\n            </tr>\n          ))}",
+  "new": "          {cart.map((l, i) => (\n            <tr key={i}>\n              <td>{l.name}</td>\n              <td>{l.qty}</td>\n              <td>{l.price}</td>\n              <td>{l.qty * l.price}</td>\n            </tr>\n          ))}"
+ }
+]

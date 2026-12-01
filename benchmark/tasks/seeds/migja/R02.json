@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(if (> pick_qty p.stock)\n        (msg \"Not enough stock\")\n        (set cart (push cart (rec (product p.id) (name p.name) (qty pick_qty) (price p.price)))))",
+  "new": "(set cart (push cart (rec (product p.id) (name p.name) (qty pick_qty) (price p.price))))"
+ }
+]

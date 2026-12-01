@@ -1,0 +1,32 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <Link to=\"/customers\">Customers</Link>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/customers\" element={<Customers />} />\n      </Routes>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Customers() {\n  const [rows, setRows] = useState([])\n  const [name, setName] = useState('')\n  const [email, setEmail] = useState('')\n  const [msg, setMsg] = useState('')\n\n  const load = () =>\n    fetch('/api/customers')\n      .then((r) => r.json())\n      .then(setRows)\n\n  useEffect(() => {\n    load()\n  }, [])\n\n  const add = async () => {\n    if (!email) {\n      setMsg('Email required')\n      return\n    }\n    await fetch('/api/customers', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ name, email }),\n    })\n    setName('')\n    setEmail('')\n    setMsg('')\n    load()\n  }\n\n  return (\n    <div>\n      <h1>Customers</h1>\n      <div>\n        <input placeholder=\"customer_name\" value={name} onChange={(e) => setName(e.target.value)} />\n        <input placeholder=\"customer_email\" value={email} onChange={(e) => setEmail(e.target.value)} />\n        <button onClick={add}>Add customer</button>\n      </div>\n      <table>\n        <thead>\n          <tr>\n            <th>name</th>\n            <th>email</th>\n          </tr>\n        </thead>\n        <tbody>\n          {rows.map((c) => (\n            <tr key={c.id}>\n              <td>{c.name}</td>\n              <td>{c.email}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n      {msg && <p>{msg}</p>}\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        \"\"\"",
+  "new": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        CREATE TABLE IF NOT EXISTS customers (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            name TEXT,\n            email TEXT\n        );\n        \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/customers\")\ndef list_customers():\n    con = get_con()\n    rows = con.execute(\"SELECT id, name, email FROM customers ORDER BY name\").fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n@app.post(\"/api/customers\")\nasync def add_customer(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\"INSERT INTO customers (name, email) VALUES (?, ?)\", (data[\"name\"], data[\"email\"]))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")",
+  "new": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")\n\n\n@app.get(\"/{full_path:path}\")\ndef spa_fallback(full_path: str):\n    return FileResponse(DIST / \"index.html\")"
+ }
+]

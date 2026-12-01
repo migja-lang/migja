@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Notes\" \"/notes\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table notes (id int pk auto) (day date) (text str))\n\n(state note_text str \"\")\n\n(fn add_note () nil (uses db state ui)\n  (insert notes (rec (day (today)) (text note_text)))\n  (set note_text \"\")\n  (msg \"Note added\"))\n\n(view notes\n  (col\n    (show nav)\n    (text \"Notes\" title)\n    (row (input note_text) (button \"Add note\" (on (add_note))))\n    (grid (query notes (order id desc)) (cols day text))))\n\n(route \"/notes\" notes)\n"
+ }
+]

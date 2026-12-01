@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(show product_form)))",
+  "new": "(show product_form)\n    (button (if is_partner \"cancelar sociedad\" \"volverse socio\") (on (toggle_partner)))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state is_partner bool false)\n\n(fn toggle_partner () nil (uses state)\n  (set is_partner (not is_partner)))\n"
+ }
+]

@@ -1,0 +1,47 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS categories (\n                id   INTEGER PRIMARY KEY AUTOINCREMENT,\n                name TEXT UNIQUE\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "                stock INTEGER DEFAULT 0\n            );",
+  "new": "                stock INTEGER DEFAULT 0,\n                category TEXT\n            );"
+ },
+ {
+  "file": "server.py",
+  "old": "class NewProduct(BaseModel):\n    name: str\n    price: float\n    stock: int",
+  "new": "class NewProduct(BaseModel):\n    name: str\n    price: float\n    stock: int\n    category: str = \"\""
+ },
+ {
+  "file": "server.py",
+  "old": "        cur = con.execute(\n            \"INSERT OR IGNORE INTO products (name, price, stock) VALUES (?, ?, ?)\",\n            (name, float(p.price), int(p.stock)),\n        )",
+  "new": "        cur = con.execute(\n            \"INSERT OR IGNORE INTO products (name, price, stock, category) VALUES (?, ?, ?, ?)\",\n            (name, float(p.price), int(p.stock), p.category),\n        )"
+ },
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/categories\">Categories</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\ndef page_inventory():\n    with connect() as con:\n        products = con.execute(\n            \"SELECT name, price, stock FROM products ORDER BY name\"\n        ).fetchall()\n    prod_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{fmt(p)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n    )\n    low_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n        if s < 5\n    )\n    body = f\"\"\"\n      <h1>Inventory</h1>{NAV}\n      <div id=\"msg\"></div>\n      <table id=\"products\"><thead><tr><th>name</th><th>price</th><th>stock</th></tr></thead>\n        <tbody>{prod_rows}</tbody></table>\n      <h2>Low stock</h2>\n      <table id=\"low\"><thead><tr><th>name</th><th>stock</th></tr></thead>\n        <tbody>{low_rows}</tbody></table>\n      <div>\n        <input placeholder=\"new_name\" type=\"text\">\n        <input placeholder=\"new_price\" type=\"number\">\n        <input placeholder=\"new_stock\" type=\"number\">\n        <button onclick=\"addProduct()\">Add</button>\n      </div>\n    \"\"\"\n    return shell(\"Inventory\", body)",
+  "new": "@app.get(\"/\")\ndef page_inventory():\n    with connect() as con:\n        products = con.execute(\n            \"SELECT name, price, stock, category FROM products ORDER BY name\"\n        ).fetchall()\n        cats = con.execute(\"SELECT name FROM categories ORDER BY name\").fetchall()\n    prod_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{fmt(p)}</td><td>{s}</td><td>{html.escape(c or '')}</td></tr>\"\n        for n, p, s, c in products\n    )\n    low_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{s}</td></tr>\"\n        for n, p, s, c in products\n        if s < 5\n    )\n    cat_options = '<option value=\"\"></option>' + \"\".join(\n        f'<option value=\"{html.escape(c)}\">{html.escape(c)}</option>' for (c,) in cats\n    )\n    body = f\"\"\"\n      <h1>Inventory</h1>{NAV}\n      <div id=\"msg\"></div>\n      <table id=\"products\"><thead><tr><th>name</th><th>price</th><th>stock</th><th>category</th></tr></thead>\n        <tbody>{prod_rows}</tbody></table>\n      <h2>Low stock</h2>\n      <table id=\"low\"><thead><tr><th>name</th><th>stock</th></tr></thead>\n        <tbody>{low_rows}</tbody></table>\n      <div>\n        <input placeholder=\"new_name\" type=\"text\">\n        <input placeholder=\"new_price\" type=\"number\">\n        <input placeholder=\"new_stock\" type=\"number\">\n        <select id=\"category\">{cat_options}</select>\n        <button onclick=\"addProduct()\">Add</button>\n      </div>\n    \"\"\"\n    return shell(\"Inventory\", body)"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class NewCategory(BaseModel):\n    name: str\n\n\n@app.get(\"/categories\")\ndef page_categories():\n    with connect() as con:\n        rows = con.execute(\"SELECT name FROM categories ORDER BY name\").fetchall()\n    trs = \"\".join(f\"<tr><td>{html.escape(n)}</td></tr>\" for (n,) in rows)\n    body = f\"\"\"\n      <h1>Categories</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <input placeholder=\"category_name\" type=\"text\">\n        <button onclick=\"addCategory()\">Add category</button>\n      </div>\n      <table id=\"categories\"><thead><tr><th>name</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Categories\", body)\n\n\n@app.post(\"/api/categories\")\ndef add_category(c: NewCategory):\n    name = c.name.strip()\n    if not name:\n        return JSONResponse({\"ok\": False}, status_code=400)\n    with connect() as con:\n        con.execute(\"INSERT OR IGNORE INTO categories (name) VALUES (?)\", (name,))\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "    body: JSON.stringify({ name: name, price: price, stock: stock }),",
+  "new": "    body: JSON.stringify({\n      name: name,\n      price: price,\n      stock: stock,\n      category: (document.getElementById(\"category\") || {}).value || \"\",\n    }),"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function addCategory() {\n  const name = val(\"category_name\");\n  const r = await fetch(\"/api/categories\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ name: name }),\n  });\n  if (r.ok) {\n    const n = document.querySelector('[placeholder=\"category_name\"]');\n    if (n) n.value = \"\";\n    showMsg(\"Category added\");\n  }\n}\n\nfunction showMsg(text) {"
+ }
+]

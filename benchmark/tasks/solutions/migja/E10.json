@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid (query sales (order day desc)) (cols day total))",
+  "new": "(grid (map (query sales (order day desc)) (fn (s) (rec (day s.day) (total s.total) (items (match (first (query sale_items (where (= sale s.id)) (fields (c (sum qty))))) (nil 0) ((some r) r.c)))))) (cols day total items))"
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(rec (stock (- stock x.qty)))",
+  "new": "(rec (stock (- stock 0)))"
+ }
+]

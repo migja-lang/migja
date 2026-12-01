@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Restock\" \"/restock\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state restock_product int 0)\n\n(state restock_qty int 0)\n\n(fn restock () nil (uses db state ui)\n  (update products (where (= id restock_product)) (rec (stock (+ stock restock_qty))))\n  (msg \"Stock updated\"))\n\n(view restock\n  (col\n    (show nav)\n    (text \"Restock\" title)\n    (row (select restock_product (query products (fields (value id) (label name)))) (number restock_qty) (button \"Restock\" (on (restock))))))\n\n(route \"/restock\" restock)\n"
+ }
+]

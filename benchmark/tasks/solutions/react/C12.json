@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <h1>Inventory</h1>\n      <table>",
+  "new": "      <h1>Inventory</h1>\n      <p>Products: {products.length}</p>\n      <p>Stock value: {products.reduce((s, p) => s + p.price * p.stock, 0)}</p>\n      <table>"
+ }
+]

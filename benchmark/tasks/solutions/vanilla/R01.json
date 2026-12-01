@@ -1,0 +1,7 @@
+[
+  {
+    "file": "server.py",
+    "old": "                (sale_id, product, qty, price),\n            )\n        con.commit()",
+    "new": "                (sale_id, product, qty, price),\n            )\n            con.execute(\n                \"UPDATE products SET stock = stock - ? WHERE id = ?\", (qty, product)\n            )\n        con.commit()"
+  }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(+ a (* x.qty x.price))",
+  "new": "(+ a x.price)"
+ }
+]

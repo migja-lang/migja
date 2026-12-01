@@ -150,8 +150,13 @@ def find_table(page: Page, header: list[str]):
     return None, None
 
 
-def table_rows(page: Page, header: list[str]) -> list[list[str]]:
+def table_rows(page: Page, header: list[str], timeout: float = 2.0) -> list[list[str]]:
+    # Pages that fetch their data after load (e.g. React) may render the table a moment later.
     t, idx = find_table(page, header)
+    deadline = time.time() + timeout
+    while t is None and time.time() < deadline:
+        page.wait_for_timeout(100)
+        t, idx = find_table(page, header)
     if t is None:
         heads = [[h.strip() for h in tb.locator("th").all_inner_texts()] for tb in page.locator("table").all()]
         raise AssertionError(f"no table with columns {header}; tables on page: {heads}")
@@ -246,13 +251,18 @@ def fill(page: Page, placeholder: str, value):
     page.get_by_placeholder(placeholder, exact=True).fill(str(value))
 
 
-def select_by_values(page: Page, numeric: bool):
-    """The <select> whose non-empty option values are all numeric (product pickers) or not."""
-    for s in page.locator("select").all():
-        vals = [v for v in s.locator("option").evaluate_all("os => os.map(o => o.value)") if v != ""]
-        if vals and all(v.isdigit() for v in vals) == numeric:
-            return s
-    raise AssertionError("no matching <select> on the page")
+def select_by_values(page: Page, numeric: bool, timeout: float = 2.0):
+    """The <select> whose non-empty option values are all numeric (product pickers) or not.
+    Waits briefly, since options may be filled in after the page loads."""
+    deadline = time.time() + timeout
+    while True:
+        for s in page.locator("select").all():
+            vals = [v for v in s.locator("option").evaluate_all("os => os.map(o => o.value)") if v != ""]
+            if vals and all(v.isdigit() for v in vals) == numeric:
+                return s
+        if time.time() > deadline:
+            raise AssertionError("no matching <select> on the page")
+        page.wait_for_timeout(100)
 
 
 def product_select(page: Page):

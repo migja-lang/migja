@@ -1,0 +1,22 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [products, setProducts] = useState([])\n  const [name, setName] = useState('')",
+  "new": "  const [products, setProducts] = useState([])\n  const [search, setSearch] = useState('')\n  const [name, setName] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "  const low = products.filter((p) => p.stock < 5)",
+  "new": "  const low = products.filter((p) => p.stock < 5)\n  const shown = products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <h1>Inventory</h1>\n      <table>",
+  "new": "      <h1>Inventory</h1>\n      <input placeholder=\"search\" value={search} onChange={(e) => setSearch(e.target.value)} />\n      <table>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {products.map((p) => (\n            <tr key={p.id}>",
+  "new": "          {shown.map((p) => (\n            <tr key={p.id}>"
+ }
+]

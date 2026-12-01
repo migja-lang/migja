@@ -1,0 +1,7 @@
+[
+ {
+  "file": "server.py",
+  "old": "        for it in items:\n            con.execute(\n                \"INSERT INTO sale_items (sale, product, qty, price) VALUES (?, ?, ?, ?)\",\n                (sale_id, it[\"product\"], it[\"qty\"], it[\"price\"]),\n            )",
+  "new": "        for it in items:\n            con.execute(\n                \"INSERT INTO sale_items (sale, product, qty, price) VALUES (?, ?, ?, ?)\",\n                (sale_id, it[\"product\"], it[\"qty\"], it[\"price\"]),\n            )\n            con.execute(\n                \"UPDATE products SET stock = stock - ? WHERE id = ?\",\n                (it[\"qty\"], it[\"product\"]),\n            )"
+ }
+]

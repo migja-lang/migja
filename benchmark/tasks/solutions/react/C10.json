@@ -1,0 +1,32 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <Link to=\"/notes\">Notes</Link>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/notes\" element={<Notes />} />\n      </Routes>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Notes() {\n  const [rows, setRows] = useState([])\n  const [text, setText] = useState('')\n  const load = () =>\n    fetch('/api/notes')\n      .then((r) => r.json())\n      .then(setRows)\n  useEffect(() => {\n    load()\n  }, [])\n  const add = async () => {\n    await fetch('/api/notes', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ text }),\n    })\n    setText('')\n    load()\n  }\n  return (\n    <div>\n      <h1>Notes</h1>\n      <div>\n        <input placeholder=\"note_text\" value={text} onChange={(e) => setText(e.target.value)} />\n        <button onClick={add}>Add note</button>\n      </div>\n      <table>\n        <thead>\n          <tr>\n            <th>day</th>\n            <th>text</th>\n          </tr>\n        </thead>\n        <tbody>\n          {rows.map((r) => (\n            <tr key={r.id}>\n              <td>{r.day}</td>\n              <td>{r.text}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        \"\"\"",
+  "new": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        CREATE TABLE IF NOT EXISTS notes (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            day TEXT,\n            text TEXT\n        );\n        \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/notes\")\ndef list_notes():\n    con = get_con()\n    rows = con.execute(\"SELECT id, day, text FROM notes ORDER BY id DESC\").fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n@app.post(\"/api/notes\")\nasync def add_note(req: Request):\n    data = await req.json()\n    day = datetime.date.today().isoformat()\n    con = get_con()\n    con.execute(\"INSERT INTO notes (day, text) VALUES (?, ?)\", (day, data[\"text\"]))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")",
+  "new": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")\n\n\n@app.get(\"/{full_path:path}\")\ndef spa_fallback(full_path: str):\n    return FileResponse(DIST / \"index.html\")"
+ }
+]

@@ -1,0 +1,27 @@
+[
+ {
+  "file": "server.py",
+  "old": "        <button onclick=\"addToCart()\">Add to cart</button>\n      </div>\n      <table id=\"cart\">",
+  "new": "        <button onclick=\"addToCart()\">Add to cart</button>\n      </div>\n      <label><input type=\"checkbox\" id=\"vip\" onchange=\"renderCart()\"> VIP</label>\n      <table id=\"cart\">"
+ },
+ {
+  "file": "static/app.js",
+  "old": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}",
+  "new": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const vip = document.getElementById(\"vip\");\n  if (vip && vip.checked) total = Math.round(total * 0.9 * 100) / 100;\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}"
+ },
+ {
+  "file": "static/app.js",
+  "old": "    body: JSON.stringify({\n      items: CART.map((l) => ({ product: l.product, qty: l.qty })),\n    }),",
+  "new": "    body: JSON.stringify({\n      items: CART.map((l) => ({ product: l.product, qty: l.qty })),\n      vip: !!(document.getElementById(\"vip\") && document.getElementById(\"vip\").checked),\n    }),"
+ },
+ {
+  "file": "server.py",
+  "old": "class NewSale(BaseModel):\n    items: list[CartLine]",
+  "new": "class NewSale(BaseModel):\n    items: list[CartLine]\n    vip: bool = False"
+ },
+ {
+  "file": "server.py",
+  "old": "        day = dt.date.today().isoformat()\n        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))",
+  "new": "        if sale.vip:\n            total = round(total * 0.9, 2)\n        day = dt.date.today().isoformat()\n        cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))"
+ }
+]

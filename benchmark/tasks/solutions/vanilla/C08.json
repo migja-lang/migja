@@ -1,0 +1,22 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS expenses (\n                id          INTEGER PRIMARY KEY AUTOINCREMENT,\n                description TEXT,\n                amount      REAL,\n                day         TEXT\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/expenses\">Expenses</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class NewExpense(BaseModel):\n    description: str\n    amount: float\n\n\n@app.get(\"/expenses\")\ndef page_expenses():\n    with connect() as con:\n        rows = con.execute(\"SELECT description, amount, day FROM expenses ORDER BY id\").fetchall()\n    trs = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(a)}</td><td>{html.escape(day)}</td></tr>\"\n        for d, a, day in rows\n    )\n    total = sum(a for _, a, _ in rows)\n    body = f\"\"\"\n      <h1>Expenses</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <input placeholder=\"expense_desc\" type=\"text\">\n        <input placeholder=\"expense_amount\" type=\"number\">\n        <button onclick=\"addExpense()\">Add expense</button>\n      </div>\n      <table id=\"expenses\"><thead><tr><th>description</th><th>amount</th><th>day</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n      <div id=\"exp_total\">Total expenses: {fmt(total)}</div>\n    \"\"\"\n    return shell(\"Expenses\", body)\n\n\n@app.get(\"/api/expenses\")\ndef list_expenses():\n    with connect() as con:\n        rows = con.execute(\"SELECT description, amount, day FROM expenses ORDER BY id\").fetchall()\n    return [{\"description\": r[0], \"amount\": r[1], \"day\": r[2]} for r in rows]\n\n\n@app.post(\"/api/expenses\")\ndef add_expense(e: NewExpense):\n    desc = e.description.strip()\n    if not desc:\n        return JSONResponse({\"ok\": False}, status_code=400)\n    day = dt.date.today().isoformat()\n    with connect() as con:\n        con.execute(\n            \"INSERT INTO expenses (description, amount, day) VALUES (?, ?, ?)\",\n            (desc, float(e.amount), day),\n        )\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function addExpense() {\n  const desc = val(\"expense_desc\");\n  const amount = parseFloat(val(\"expense_amount\") || \"0\");\n  const r = await fetch(\"/api/expenses\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ description: desc, amount: amount }),\n  });\n  if (r.ok) {\n    const d = document.querySelector('[placeholder=\"expense_desc\"]');\n    if (d) d.value = \"\";\n    const a = document.querySelector('[placeholder=\"expense_amount\"]');\n    if (a) a.value = \"\";\n    showMsg(\"Expense added\");\n    await refreshExpenses();\n  }\n}\n\nasync function refreshExpenses() {\n  const rows = await (await fetch(\"/api/expenses\")).json();\n  const tb = document.querySelector(\"#expenses tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const e of rows) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, e.description);\n    addCell(tr, e.amount);\n    addCell(tr, e.day);\n    tb.appendChild(tr);\n    total += e.amount;\n  }\n  const t = document.getElementById(\"exp_total\");\n  if (t) t.textContent = \"Total expenses: \" + total;\n}\n\nfunction showMsg(text) {"
+ }
+]

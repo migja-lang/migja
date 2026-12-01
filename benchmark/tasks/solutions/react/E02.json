@@ -1,0 +1,12 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const total = cart.reduce((s, l) => s + l.qty * l.price, 0)",
+  "new": "  const subtotal = cart.reduce((s, l) => s + l.qty * l.price, 0)\n  const total =\n    subtotal > 50000 ? Math.round(subtotal * 90) / 100 : subtotal > 10000 ? Math.round(subtotal * 95) / 100 : subtotal"
+ },
+ {
+  "file": "server.py",
+  "old": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)",
+  "new": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)\n        if total > 50000:\n            total = round(total * 0.9, 2)\n        elif total > 10000:\n            total = round(total * 0.95, 2)"
+ }
+]

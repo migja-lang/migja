@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(show product_form)))",
+  "new": "(show product_form)\n    (button \"Delete empty\" (on (delete_empty)))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn delete_empty () nil (uses db)\n  (delete products (where (= stock 0))))\n"
+ }
+]

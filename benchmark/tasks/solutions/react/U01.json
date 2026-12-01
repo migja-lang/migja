@@ -1,0 +1,32 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [products, setProducts] = useState([])\n  const [name, setName] = useState('')",
+  "new": "  const [products, setProducts] = useState([])\n  const [partner, setPartner] = useState(false)\n  const [name, setName] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "  useEffect(() => {\n    load()\n  }, [])",
+  "new": "  useEffect(() => {\n    load()\n    fetch('/api/partner')\n      .then((r) => r.json())\n      .then((d) => setPartner(!!d.active))\n  }, [])"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Product added')\n    load()\n  }",
+  "new": "    setMsg('Product added')\n    load()\n  }\n\n  const togglePartner = async () => {\n    const next = !partner\n    await fetch('/api/partner', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ active: next }),\n    })\n    setPartner(next)\n  }"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <h1>Inventory</h1>\n      <table>",
+  "new": "      <h1>Inventory</h1>\n      <button onClick={togglePartner} style={{ backgroundColor: partner ? 'red' : undefined, color: partner ? 'white' : undefined }}>\n        {partner ? 'cancelar sociedad' : 'volverse socio'}\n      </button>\n      <table>"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        \"\"\"",
+  "new": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        CREATE TABLE IF NOT EXISTS app_state (\n            key TEXT PRIMARY KEY,\n            value TEXT\n        );\n        \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/partner\")\ndef get_partner():\n    con = get_con()\n    row = con.execute(\"SELECT value FROM app_state WHERE key = 'partner'\").fetchone()\n    con.close()\n    return {\"active\": bool(row and row[\"value\"] == \"1\")}\n\n\n@app.post(\"/api/partner\")\nasync def set_partner(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\n        \"INSERT INTO app_state (key, value) VALUES ('partner', ?) \"\n        \"ON CONFLICT(key) DO UPDATE SET value = excluded.value\",\n        (\"1\" if data.get(\"active\") else \"0\",),\n    )\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ }
+]

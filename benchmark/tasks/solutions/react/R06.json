@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Product added')",
+  "new": "    setName('')\n    setMsg('Product added')"
+ }
+]

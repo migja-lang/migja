@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid cart (cols name qty price))",
+  "new": "(grid cart (cols name qty price))\n    (each cart (fn (x) (row (text x.name) (button \"Remove\" (on (remove_line x.product))))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn remove_line ((pid int)) nil (uses state)\n  (set cart (filter cart (fn (x) (!= x.product pid)))))\n"
+ }
+]

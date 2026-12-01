@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    await fetch('/api/checkout', {",
+  "new": "    if (cart.length === 0) {\n      setMsg('Cart is empty')\n      return\n    }\n    await fetch('/api/checkout', {"
+ }
+]

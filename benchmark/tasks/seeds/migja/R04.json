@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(where (< stock 5))",
+  "new": "(where (<= stock 5))"
+ }
+]

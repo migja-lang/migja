@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "          {cart.map((l, i) => (\n            <tr key={i}>\n              <td>{l.name}</td>\n              <td>{l.qty}</td>\n              <td>{l.price}</td>\n            </tr>\n          ))}",
+  "new": "          {cart.map((l, i) => (\n            <tr key={i}>\n              <td>{l.name}</td>\n              <td>{l.qty}</td>\n              <td>{l.price}</td>\n              <td><button onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></td>\n            </tr>\n          ))}"
+ }
+]

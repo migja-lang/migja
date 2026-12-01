@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(text \"Inventory\" title)",
+  "new": "(text (str \"Products: \" (match (first (query products (fields (n (count))))) (nil 0) ((some r) r.n))) bold)\n    (text (str \"Stock value: \" (match (first (query products (fields (v (sum (* price stock)))))) (nil 0.0) ((some r) r.v))) bold)\n    (text \"Inventory\" title)"
+ }
+]

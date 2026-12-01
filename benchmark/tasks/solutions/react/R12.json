@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Sale saved')",
+  "new": "    setCart([])\n    setMsg('Sale saved')"
+ }
+]

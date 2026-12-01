@@ -1,0 +1,7 @@
+[
+ {
+  "file": "static/app.js",
+  "old": "function addToCart() {\n  const sel = document.getElementById(\"product\");\n  const id = sel ? sel.value : \"\";\n  const qty = parseInt(val(\"pick_qty\") || \"0\", 10);\n  if (!id) {\n    showMsg(\"Pick a product\");\n    return;\n  }\n  const p = (window.PRODUCTS || {})[id];\n  if (!p || qty > p.stock) {\n    showMsg(\"Not enough stock\");\n    return;\n  }\n  CART.push({ product: parseInt(id, 10), name: p.name, qty: qty, price: p.price });\n  renderCart();\n  showMsg(\"Added to cart\");\n}",
+  "new": "function addToCart() {\n  const sel = document.getElementById(\"product\");\n  const id = sel ? sel.value : \"\";\n  const qty = parseInt(val(\"pick_qty\") || \"0\", 10);\n  if (!id) {\n    showMsg(\"Pick a product\");\n    return;\n  }\n  const p = (window.PRODUCTS || {})[id];\n  if (!p) {\n    showMsg(\"Not enough stock\");\n    return;\n  }\n  const pid = parseInt(id, 10);\n  const existing = CART.find((l) => l.product === pid);\n  const have = existing ? existing.qty : 0;\n  if (have + qty > p.stock) {\n    showMsg(\"Not enough stock\");\n    return;\n  }\n  if (existing) {\n    existing.qty += qty;\n  } else {\n    CART.push({ product: pid, name: p.name, qty: qty, price: p.price });\n  }\n  renderCart();\n  showMsg(\"Added to cart\");\n}"
+ }
+]

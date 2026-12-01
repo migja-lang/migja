@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(set cart (list))\n      (msg \"Sale saved\")",
+  "new": "(msg \"Sale saved\")"
+ }
+]

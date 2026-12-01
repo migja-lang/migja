@@ -1,0 +1,22 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS orders (\n                id      INTEGER PRIMARY KEY AUTOINCREMENT,\n                product INTEGER REFERENCES products(id),\n                qty     INTEGER,\n                status  TEXT DEFAULT 'pending'\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/orders\">Orders</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class NewOrder(BaseModel):\n    product: int\n    qty: int\n\n\nclass ReceiveOrder(BaseModel):\n    id: int\n\n\n@app.get(\"/orders\")\ndef page_orders():\n    with connect() as con:\n        products = con.execute(\"SELECT id, name FROM products ORDER BY name\").fetchall()\n        rows = con.execute(\n            \"SELECT o.id, p.name, o.qty, o.status FROM orders o \"\n            \"JOIN products p ON p.id = o.product ORDER BY o.id\"\n        ).fetchall()\n    options = '<option value=\"\"></option>' + \"\".join(\n        f'<option value=\"{pid}\">{html.escape(n)}</option>' for pid, n in products\n    )\n    trs = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{q}</td><td>{html.escape(st)}</td>\"\n        f'<td><button onclick=\"receiveOrder({oid})\">Receive</button></td></tr>'\n        for oid, n, q, st in rows\n    )\n    body = f\"\"\"\n      <h1>Orders</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <select id=\"product\">{options}</select>\n        <input placeholder=\"order_qty\" type=\"number\">\n        <button onclick=\"addOrder()\">Add order</button>\n      </div>\n      <table id=\"orders\"><thead><tr><th>name</th><th>qty</th><th>status</th><th></th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Orders\", body)\n\n\n@app.post(\"/api/orders\")\ndef add_order(o: NewOrder):\n    with connect() as con:\n        con.execute(\n            \"INSERT INTO orders (product, qty, status) VALUES (?, ?, 'pending')\",\n            (o.product, int(o.qty)),\n        )\n        con.commit()\n    return {\"ok\": True}\n\n\n@app.post(\"/api/orders/receive\")\ndef receive_order(o: ReceiveOrder):\n    with connect() as con:\n        row = con.execute(\"SELECT product, qty, status FROM orders WHERE id = ?\", (o.id,)).fetchone()\n        if row and row[2] == \"pending\":\n            con.execute(\"UPDATE orders SET status = 'received' WHERE id = ?\", (o.id,))\n            con.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[1], row[0]))\n            con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function addOrder() {\n  const sel = document.getElementById(\"product\");\n  const id = sel ? sel.value : \"\";\n  const qty = parseInt(val(\"order_qty\") || \"0\", 10);\n  if (!id) {\n    showMsg(\"Pick a product\");\n    return;\n  }\n  const r = await fetch(\"/api/orders\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ product: parseInt(id, 10), qty: qty }),\n  });\n  if (r.ok) window.location.reload();\n}\n\nasync function receiveOrder(id) {\n  const r = await fetch(\"/api/orders/receive\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ id: id }),\n  });\n  if (r.ok) window.location.reload();\n}\n\nfunction showMsg(text) {"
+ }
+]
