@@ -1,0 +1,13 @@
+# Training stack verified on Windows 11 + RTX 4090 on 2026-12-01 (see benchmark/results/step-0-report.md).
+# Install torch first from the CUDA index:
+#   python -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+#   python -m pip install -r training/requirements.txt
+unsloth[windows]==2026.11.13
+unsloth_zoo==2026.11.13
+triton-windows==3.9.0.post30
+transformers==5.17.0
+trl==1.15.0
+peft==0.22.0
+bitsandbytes==0.50.2
+accelerate==1.16.0
+datasets==4.8.5

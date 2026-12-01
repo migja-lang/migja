@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "date": "2026-12-01T13:52:26",
+    "gpu": "NVIDIA GeForce RTX 4090, 24564 MiB",
+    "ollama_version": "0.40.18"
+  },
+  "rows": [
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 8192,
+      "load_s": 14.3,
+      "size_gb": 19.28,
+      "size_vram_gb": 19.28,
+      "fully_in_vram": true,
+      "ollama_context_length": 8192,
+      "gpu_used_mib": 21062,
+      "error": "generation failed: HTTP Error 500: Internal Server Error"
+    },
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 16384,
+      "error": "load failed: HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

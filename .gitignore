@@ -11,6 +11,9 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# Unsloth compile cache
+unsloth_compiled_cache/
+
 # Rust
 target/
 

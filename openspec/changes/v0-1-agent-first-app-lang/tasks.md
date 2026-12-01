@@ -4,9 +4,9 @@
 Each step ends with a check. If the check fails, fix it before moving on; do not carry a broken step forward.
 
 ### Step 0 — Environment (1 day)
-- [ ] <!-- P0-1 --> Measure the real context budget and speed of `qwen3-coder:30b` and Qwen3-8B on the RTX 4090 (max `num_ctx` fully in VRAM, tok/s) <!-- file: benchmark/measure_vram.py -->
-- [ ] <!-- P0-2 --> Pick and verify the training stack on this machine (Unsloth native on Windows or via WSL2) with a 10-example dummy QLoRA run <!-- file: training/smoke_train.py -->
-- Check: both models' numbers recorded; dummy adapter trains and loads.
+- [x] <!-- P0-1 --> Measure the real context budget and speed of `qwen3-coder:30b` and Qwen3-8B on the RTX 4090 (max `num_ctx` fully in VRAM, tok/s) <!-- file: benchmark/measure_vram.py -->
+- [x] <!-- P0-2 --> Pick and verify the training stack on this machine (Unsloth native on Windows or via WSL2) with a 10-example dummy QLoRA run <!-- file: training/smoke_train.py -->
+- Check: both models' numbers recorded; dummy adapter trains and loads. **Passed 2026-12-01** — see `benchmark/results/step-0-report.md`. Findings: the 30B works only at ~8K context (with flash attention + 8-bit KV); the 8B reaches its 40K maximum in under 12 GB; Unsloth runs natively on Windows.
 
 ### Step 1 — Migja-lite and its oracle (week 1)
 - [ ] <!-- P0-3 --> Grammar v0.1: 5 node kinds, ~14 core forms, keywords picked by measurement (single Qwen token + highest base-model probability), spec under 3,200 tokens <!-- file: spec/grammar-v0.1.md -->
