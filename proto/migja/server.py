@@ -42,29 +42,69 @@ function toast(text, cls) {{
   const d = document.createElement('div'); d.className = 'msg ' + (cls || ''); d.textContent = text;
   document.getElementById('msgs').appendChild(d); setTimeout(() => d.remove(), 3500);
 }}
-async function send(ev) {{
+// Events go to the server one at a time, in order. Every event carries the current value
+// of every bound input, and values typed while a request is in flight are put back after
+// the re-render, so a slow response never overwrites what the user just typed.
+const valueOf = el => el.type === 'checkbox' ? el.checked : el.value;
+const dirty = {{}};
+let queue = Promise.resolve();
+function binds() {{
+  const out = {{}};
+  document.querySelectorAll('[data-bind]').forEach(el => {{ out[el.dataset.bind] = valueOf(el); }});
+  return out;
+}}
+async function post(ev) {{
+  const sent = binds();
+  for (const k in sent) if (dirty[k] === sent[k]) delete dirty[k];
   const r = await fetch('/_event', {{method: 'POST', headers: {{'Content-Type': 'application/json'}},
-    body: JSON.stringify(Object.assign({{path}}, ev))}});
+    body: JSON.stringify(Object.assign({{path, binds: sent}}, ev))}});
   const res = await r.json();
   if (res.go) {{ location.href = res.go; return; }}
-  if (res.html !== undefined) document.getElementById('app').innerHTML = res.html;
+  if (res.html !== undefined) {{
+    const next = document.createElement('div');
+    next.innerHTML = res.html;
+    morphChildren(document.getElementById('app'), next);
+  }}
   (res.msgs || []).forEach(m => toast(m));
   (res.errors || []).forEach(m => toast(m, 'error'));
 }}
-function binds() {{
-  const out = {{}};
-  document.querySelectorAll('[data-bind]').forEach(el => {{
-    out[el.dataset.bind] = el.type === 'checkbox' ? el.checked : el.value;
-  }});
-  return out;
+// Update the page in place instead of replacing it, so the input being typed into keeps
+// its element, focus and value (replacing it would drop keystrokes).
+function morph(from, to) {{
+  if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName ||
+      (from.dataset && to.dataset && from.dataset.bind !== to.dataset.bind)) {{
+    from.replaceWith(to.cloneNode(true)); return;
+  }}
+  if (from.nodeType === 3) {{ if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue; return; }}
+  if (from.nodeType !== 1) return;
+  for (const a of Array.from(from.attributes)) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
+  for (const a of Array.from(to.attributes)) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+  morphChildren(from, to);
+  const k = from.dataset && from.dataset.bind;
+  if (k && from !== document.activeElement) {{
+    if (from.type === 'checkbox') from.checked = (k in dirty) ? dirty[k] : to.hasAttribute('checked');
+    else if (from.tagName === 'SELECT') {{
+      const sel = to.querySelector('option[selected]');
+      from.value = (k in dirty) ? dirty[k] : (sel ? sel.value : '');
+    }} else from.value = (k in dirty) ? dirty[k] : to.getAttribute('value') || '';
+  }}
 }}
+function morphChildren(from, to) {{
+  const a = Array.from(from.childNodes), b = Array.from(to.childNodes);
+  for (let i = 0; i < b.length; i++) {{
+    if (i < a.length) morph(a[i], b[i]); else from.appendChild(b[i].cloneNode(true));
+  }}
+  for (let i = b.length; i < a.length; i++) a[i].remove();
+}}
+function send(ev) {{ queue = queue.then(() => post(ev)).catch(e => toast(String(e), 'error')); return queue; }}
+document.addEventListener('input', e => {{ const el = e.target; if (el.dataset.bind) dirty[el.dataset.bind] = valueOf(el); }});
 document.addEventListener('click', e => {{
-  const b = e.target.closest('[data-act]'); if (b) send({{kind: 'act', act: +b.dataset.act, binds: binds()}});
+  const b = e.target.closest('[data-act]'); if (b) send({{kind: 'act', act: +b.dataset.act}});
 }});
 document.addEventListener('change', e => {{
   const el = e.target; if (!el.dataset.bind) return;
-  let v = el.type === 'checkbox' ? el.checked : el.value;
-  send({{kind: 'bind', state: el.dataset.bind, value: v}});
+  dirty[el.dataset.bind] = valueOf(el);
+  send({{kind: 'bind', state: el.dataset.bind, value: valueOf(el)}});
 }});
 </script></body></html>
 """
@@ -141,11 +181,11 @@ class App:
         rt = self.rt
         rt.msgs, rt.nav = [], None
         errors = []
+        for name, v in (ev.get("binds") or {}).items():
+            self.bind(name, v)
         if ev.get("kind") == "bind":
             self.bind(ev.get("state"), ev.get("value"))
         elif ev.get("kind") == "act":
-            for name, v in (ev.get("binds") or {}).items():
-                self.bind(name, v)
             i = ev.get("act")
             if isinstance(i, int) and 0 <= i < len(self.renderer.actions):
                 fn, args = self.renderer.actions[i]

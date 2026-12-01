@@ -47,7 +47,7 @@ The body of a `fn` is a sequence of expressions; the last one is the result.
 | `(NAME ARG*)` | Call a `fn` node or a builtin |
 
 Operators are calls: `+ - * / % = != < <= > >= and or not`.
-Builtins: `len first push str round today now`. `str` converts and concatenates its arguments.
+Builtins: `len first push str round today now`. `str` converts and concatenates its arguments. `first` returns `(opt T)`: unwrap it with `(match ... (nil ...) ((some x) ...))`. `today` returns a `date`, stored as `YYYY-MM-DD` text.
 
 `fn` nodes may call themselves, so the core is Turing-complete.
 

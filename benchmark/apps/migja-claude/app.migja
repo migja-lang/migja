@@ -1,0 +1,113 @@
+(table products
+  (id int pk auto)
+  (name str unique)
+  (price float)
+  (stock int (default 0)))
+
+(table sales
+  (id int pk auto)
+  (day date)
+  (total float))
+
+(table sale_items
+  (id int pk auto)
+  (sale int (ref sales))
+  (product int (ref products))
+  (qty int)
+  (price float))
+
+(type CartLine
+  (product int)
+  (name str)
+  (qty int)
+  (price float))
+
+(state new_name str "")
+(state new_price float 0)
+(state new_stock int 0)
+(state pick_product int 0)
+(state pick_qty int 1)
+(state cart (list CartLine) (list))
+
+(fn cart_total ((items (list CartLine))) float pure
+  (acc items 0.0 (fn (sum line) (+ sum (* line.qty line.price)))))
+
+(fn add_product () nil (uses db state ui)
+  (let existing (query products (where (= name new_name))))
+  (if (> (len existing) 0)
+    (msg "Name taken")
+    (do
+      (insert products (rec (name new_name) (price new_price) (stock new_stock)))
+      (set new_name "")
+      (msg "Product added"))))
+
+(fn add_to_cart ((pid int) (q int)) nil (uses db state ui)
+  (if (= pid 0)
+    (msg "Pick a product")
+    (do
+      (let rows (query products (where (= id pid))))
+      (match (first rows)
+        (nil (msg "Pick a product"))
+        ((some p)
+          (if (> q p.stock)
+            (msg "Not enough stock")
+            (do
+              (set cart (push cart (rec (product p.id) (name p.name) (qty q) (price p.price))))
+              (set pick_qty 1))))))))
+
+(fn checkout () nil (uses db state ui)
+  (if (= (len cart) 0)
+    (msg "Cart is empty")
+    (do
+      (let total (cart_total cart))
+      (let sid (insert sales (rec (day (today)) (total total))))
+      (map cart (fn (line)
+        (do
+          (insert sale_items (rec (sale sid) (product line.product) (qty line.qty) (price line.price)))
+          (update products (where (= id line.product)) (rec (stock (- stock line.qty)))))))
+      (set cart (list))
+      (msg "Sale saved"))))
+
+(view nav (row
+  (link "Inventory" "/")
+  (link "Sales" "/sales")
+  (link "Report" "/report")))
+
+(view inventory (col
+  (show nav)
+  (text "Inventory" title)
+  (grid (query products (order name)) (cols name price stock))
+  (text "Low stock" section)
+  (grid (query products (where (< stock 5)) (order name)) (cols name stock))
+  (input new_name)
+  (number new_price)
+  (number new_stock)
+  (button "Add" (on (add_product)))))
+
+(view sale_pick
+  (select pick_product (query products (order name) (fields (value id) (label name)))))
+
+(view sale_entry (col
+  (number pick_qty)
+  (button "Add to cart" (on (add_to_cart pick_product pick_qty)))))
+
+(view sale_lines (col
+  (grid cart (cols name qty price))
+  (text (str "Total: " (cart_total cart)))
+  (button "Checkout" (on (checkout)))))
+
+(view newsale (col
+  (show nav)
+  (text "New sale" title)
+  (show sale_pick)
+  (show sale_entry)
+  (show sale_lines)))
+
+(view sales_report (col
+  (show nav)
+  (text "Sales" title)
+  (grid (query sales (order day desc)) (cols day total))))
+
+(route "/" inventory)
+(route "/sales" newsale)
+(route "/report" sales_report)

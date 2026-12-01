@@ -1,0 +1,5 @@
+{
+  "build": [["npm", "install"], ["npm", "run", "build"]],
+  "start": ["{python}", "server.py"],
+  "env": {"PORT": "{port}", "DB_PATH": "{db}"}
+}
