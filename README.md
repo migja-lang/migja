@@ -1,10 +1,37 @@
 # Migja
 
-An agent-first programming language for visual apps (UI + reactive state + SQLite), paired with a small local model trained only on it.
+An agent-first programming language for visual apps (UI + reactive state + SQLite), meant to be paired with a small local model trained only on it.
 
-**Status:** Phase 0, step 3 of 4. A Python prototype runs Migja apps locally and checks programs; a 39-task benchmark runs in three stacks. The model has not been trained yet, so the thesis is still untested. This repository is public from day one, including negative results and corrections.
+**Status: closed (2026-12-02). The hypothesis was refuted in Phase 0, before any model was trained.** The repository stays public as a reproducible negative result.
 
-## Try it
+## The result
+
+The thesis: a new, narrow language plus a 7B–9B model trained only on it needs far fewer tokens to build and edit apps than a model writing conventional code.
+
+What we measured, in Qwen3 tokens, for what a model has to write to complete each task (reference solutions, same verifier for every stack):
+
+| Comparison | Tasks | Conventional ÷ Migja |
+| :--- | ---: | ---: |
+| HTML/JS + FastAPI | 39 | 2.5x |
+| React + Vite + FastAPI | 39 | 1.9x |
+| **FastHTML + sqlite3 (compact Python)** | 6 | **1.09x** |
+
+Against React, Migja was 3.2x smaller when creating screens, 1.3x when evolving them, 1.2x on the owner's real requests, and 2.3x *larger* on repairs, because its patches rewrite whole nodes.
+
+Against a compact, server-driven Python framework the advantage disappears: 1,574 tokens for Migja against 1,710 for FastHTML, and FastHTML wins 3 of the 6 tasks. The project's own rule was to stop if a conventional control came within 1.5x.
+
+**Conclusion:** most of the savings a new language appears to bring over React or HTML/JS come from dropping the REST layer, the client-side state and the SPA tooling, not from new syntax. A server-driven framework in a language the model already knows gets the same density, with an existing ecosystem. A small local model would also have to learn a new language from scratch: base Qwen3-8B wrote 0 of 5 working Migja patches.
+
+Details: [`benchmark/results/step-3-compact-control.md`](benchmark/results/step-3-compact-control.md), [`step-2-report.md`](benchmark/results/step-2-report.md).
+
+## What may still be useful
+
+- **A stack-agnostic benchmark**: one app contract, 39 tasks (create, evolve, repair, and 3 written by a real user) with Playwright + SQLite checks, seeded bugs and reference solutions in Migja, HTML/JS, React and (6 tasks) FastHTML. See [`benchmark/tasks/`](benchmark/tasks/) and [`benchmark/apps/CONTRACT.md`](benchmark/apps/CONTRACT.md). Do not train on it.
+- **Measurements on one RTX 4090**: context budget and speed of Qwen3-8B and Qwen3-Coder 30B, and a QLoRA setup that runs natively on Windows ([`step-0-report.md`](benchmark/results/step-0-report.md)).
+- **Agent-tooling ideas, independent of the language**: edits checked against what the agent actually read (no version numbers for the model to forget), compact diagnostics with stable codes, and typed repair plans that the tool applies only when there is one clear fix ([`proto/migja/graph.py`](proto/migja/graph.py)).
+- **Mistakes worth reading**: an early token measurement compared text diffs instead of real Migja patches and overstated the advantage; an automatic repair silently granted missing capabilities. Both were caught by an external review and are documented with the corrections.
+
+## Try the prototype
 
 Python 3.12, standard library only:
 
@@ -15,32 +42,13 @@ python -m migja run ../app.migja.json      # http://127.0.0.1:8765
 python tests/test_oracle.py
 ```
 
-More in [`proto/README.md`](proto/README.md). Results so far: [`benchmark/results/`](benchmark/results/).
-
-## Thesis
-
-A narrow, purpose-built language plus a 7B–9B model fine-tuned only on that language needs far fewer tokens to build and edit an app than a model writing conventional code. Fewer tokens means more speed and better use of context on a consumer GPU (RTX 4090).
-
-Success means one person can build a complete app and deploy it by talking (in Spanish or English) to a model on their own GPU, quickly and without paying for cloud models. The stretch goal is for the specialist model to beat frontier models at writing Migja.
-
-## How
-
-- **The program is a graph** (`app.migja.json`): `table`, `type`, `state`, `fn`, `view` and `route` nodes with persistent IDs, revisions and content hashes. The model reads and edits only the nodes it needs, through `query`, `patch` (S-expression patches with per-node revision checks) and `check`. Draft grammar: [`spec/grammar-v0.1.md`](spec/grammar-v0.1.md).
-- **Readable, measured syntax.** Keywords are chosen by measuring the tokenizer and the model's own probabilities. No cryptic symbols.
-- **The compiler is the oracle.** It filters synthetic training data, and its diagnostics (stable codes, typed repair plans) drive the repair loop.
-- **Constrained decoding.** The grammar is exported as GBNF so the model cannot emit invalid syntax.
-
-## Phase 0: the acid test
-
-Before writing the Rust engine or the IDE, a controlled experiment on one RTX 4090 compares a Qwen3-8B fine-tuned on Migja against the same model fine-tuned on a conventional stack (HTML/JS + Python + SQLite), with a frontier model as reference. The main metric is **tokens-to-success**: every token spent until the task passes its verifier, retries included. The full gate is in [the acid test spec](openspec/changes/v0-1-agent-first-app-lang/specs/acid-test-benchmark/spec.md). Phase 0 has a no-paid-API rule.
-
 ## Repository
 
-- [`openspec/`](openspec/) — proposal, design, specs and task plan
-- [`research/competitors/`](research/competitors/) — analysis of the 52 agent-first languages catalogued at [agentlanguages.dev](https://agentlanguages.dev/)
-- [`docs/open-source-plan.md`](docs/open-source-plan.md) — what is published where, and licenses
-
-Most planning documents are currently in Spanish.
+- [`benchmark/`](benchmark/) — apps, tasks, verifiers, measurement scripts and results
+- [`proto/`](proto/) — the Migja prototype: checker, interpreter, local runtime
+- [`spec/`](spec/), [`grammars/`](grammars/) — the language as it stood at closing
+- [`openspec/`](openspec/) — the original proposal, design and plan (in Spanish)
+- [`research/competitors/`](research/competitors/) — analysis of the 52 agent-first languages at [agentlanguages.dev](https://agentlanguages.dev/) (in Spanish)
 
 ## License
 

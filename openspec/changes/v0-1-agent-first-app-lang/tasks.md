@@ -1,5 +1,7 @@
 # Implementation Tasks — Migja v0.1
 
+> **Closed 2026-12-02.** Phase 0 stopped before training: a compact-Python control (FastHTML) came within 1.09x of Migja on a 6-task sample, inside the 1.5x pivot line, and the owner chose to close instead of pivoting. See `benchmark/results/step-3-compact-control.md` and the README. Unchecked tasks below were not done.
+
 ## Phase 0: Acid Test in Python (Specialist vs Generalist, on RTX 4090)
 Each step ends with a check. If the check fails, fix it before moving on; do not carry a broken step forward.
 
