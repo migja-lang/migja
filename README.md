@@ -2,7 +2,20 @@
 
 An agent-first programming language for visual apps (UI + reactive state + SQLite), paired with a small local model trained only on it.
 
-**Status:** Phase 0, planning. Nothing runs yet. This repository is public from day one, including negative results.
+**Status:** Phase 0, step 3 of 4. A Python prototype runs Migja apps locally and checks programs; a 39-task benchmark runs in three stacks. The model has not been trained yet, so the thesis is still untested. This repository is public from day one, including negative results and corrections.
+
+## Try it
+
+Python 3.12, standard library only:
+
+```bash
+cd proto
+python -m migja import ../benchmark/apps/migja-hand/app.migja --out ../app.migja.json
+python -m migja run ../app.migja.json      # http://127.0.0.1:8765
+python tests/test_oracle.py
+```
+
+More in [`proto/README.md`](proto/README.md). Results so far: [`benchmark/results/`](benchmark/results/).
 
 ## Thesis
 

@@ -18,7 +18,9 @@ CLI: `migja nodes ... --session FILE` and `migja patch ... --session FILE`. Expl
 
 ## Typed repair plans (from Zero)
 
-Diagnostics now carry a `fix` when the checker knows one with a single candidate: rename a misspelled name, column, field or function (`E_UNKNOWN_NAME`, `E_DB_COL_NOT_FOUND`, `E_UNKNOWN_FIELD`, `E_UNKNOWN_FN`), add a missing capability to a `fn` (`E_CAPABILITY_DENIED`), or drop a redundant `drop`. `repair_patch` applies them to the rejected patch, including on nodes the patch broke without touching, and the result goes through the checker again. CLI: `migja patch --fix`. Plans are not applied when there is no single close candidate.
+Diagnostics now carry a `fix` when the checker knows one: rename a misspelled name, column, field or function (`E_UNKNOWN_NAME`, `E_DB_COL_NOT_FOUND`, `E_UNKNOWN_FIELD`, `E_UNKNOWN_FN`), or drop a redundant `drop`. `repair_patch` applies them to the rejected patch, including on nodes the patch broke without touching, and the result goes through the checker again. CLI: `migja patch --fix`.
+
+Corrected 2026-12-02 after an external review: (1) a rename is only proposed when one candidate is clearly closer than the next (the first version took the top match even on near ties); (2) missing capabilities are reported with an `add_capability` suggestion but **never applied automatically**, since granting an effect is a decision, not a typo (the first version did apply it, which defeated the capability check).
 
 ## Base Qwen3-8B preview, rerun
 

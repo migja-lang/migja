@@ -137,6 +137,11 @@ class CheckRejects(unittest.TestCase):
         d = self.reject('(patch (put (view product_form (row (button "Del" (on (delete_zero_stock))))) (ver 1)))', "E_UNKNOWN_FN")
         self.assertIn("(put (fn delete_zero_stock", d[0].repair_hint)
 
+    def test_bugs_found_in_external_review(self):
+        self.reject('(patch (put (fn f () bool pure (< "abc" 5))))', "E_TYPE_MISMATCH")
+        self.reject('(patch (put (table t (id int pk) (n int (default "x")))))', "E_TYPE_MISMATCH")
+        self.reject('(patch (put (fn f () nil (uses ui) (go "/nope"))))', "E_UNKNOWN_ROUTE")
+
     def test_drop_still_referenced_node(self):
         self.reject("(patch (drop fn:cart_total (ver 1)))", "E_UNKNOWN_FN")
 
@@ -259,9 +264,19 @@ class RepairPlans(unittest.TestCase):
         new = self.repair("(patch (put (fn grand () float (uses state) (cart_totl carts))))")
         self.assertIn("(cart_total cart)", new.nodes["fn:grand"].src)
 
-    def test_missing_capability(self):
-        new = self.repair("(patch (put (fn reset_cart () nil pure (set cart (list)))))")
-        self.assertIn("(uses state)", new.nodes["fn:reset_cart"].src)
+    def test_missing_capability_is_never_granted_automatically(self):
+        from migja.graph import repair_patch
+        for p in ("(patch (put (fn reset_cart () nil pure (set cart (list)))))",
+                  '(patch (put (fn f () nil pure (fetch "http://example.com"))))'):
+            fixed, rest = repair_patch(load(), p, check)
+            self.assertIsNone(fixed, p)
+            d = next(x for x in rest if x.code == "E_CAPABILITY_DENIED")
+            self.assertEqual(d.fix["kind"], "add_capability")  # suggested to the model, not applied
+
+    def test_no_rename_on_a_near_tie(self):
+        from migja.checker import Checker
+        self.assertIsNone(Checker.best("pric", ["price", "prices"]))  # 0.89 vs 0.80: too close to pick
+        self.assertEqual(Checker.best("stok", ["stock", "name", "price"]), "stock")
 
     def test_grid_column_typo(self):
         self.repair("(patch (put (view report (col (grid (query sales) (cols day totl)))) (ver 1)))")
@@ -365,6 +380,19 @@ class Interpreter(unittest.TestCase):
         self.assertEqual(err.code, "E_DB_CONSTRAINT")
         self.assertEqual(self.rt.state["new_name"], "Yerba", "state must roll back with the transaction")
         self.assertEqual(len(self.rt.rows("products")), 1)
+
+    def test_several_where_clauses_all_apply(self):
+        from migja.sexpr import parse_all
+        self.rt.db.execute("INSERT INTO products (name, price, stock) VALUES ('A', 1, 1), ('B', 2, 9), ('C', 3, 9)")
+        q = parse_all("(query products (where (> stock 5)) (where (< price 3)))")[0]
+        self.assertEqual([r["name"] for r in self.rt.eval(q, {})], ["B"])
+
+    def test_foreign_keys_enforced_and_fetch_limited(self):
+        self.assertEqual(self.rt.db.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        from migja.interp import MigjaRuntimeError
+        from migja.sexpr import parse_all
+        with self.assertRaises(MigjaRuntimeError):
+            self.rt.eval(parse_all('(fetch "file:///etc/passwd")')[0], {})
 
     def test_group_query_daily_totals(self):
         from migja.sexpr import parse_all

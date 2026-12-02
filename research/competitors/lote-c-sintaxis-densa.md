@@ -7,8 +7,6 @@
 
 > Nota de método: las cifras de madurez (estrellas, commits) son las que publica el catálogo "al momento de catalogación". No pude confirmarlas en vivo contra la API de GitHub en esta sesión (respondió 403 rate-limit sin autenticar). Donde un dato no está publicado escribo "no publicado". No se copian más de 30 palabras seguidas de ninguna fuente.
 >
-> **Servidores MCP no disponibles en esta sesión** (reportado por el runtime, dato no accionable): `power-terraform-terraform` y `power-postman-postman` (failed to start), `power-supabase-hosted-supabase` (awaiting authorization). No se usaron; no afectan esta investigación web.
-
 ---
 
 ## Tabla resumen

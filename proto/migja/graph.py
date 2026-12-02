@@ -348,15 +348,8 @@ def _apply_fixes(graph: Graph, diags: list[Diagnostic]):
             if parent is not None and parent[i] == Sym(f["from"]):
                 parent[i] = Sym(f["to"])
                 continue
-        elif f["kind"] == "add_capability" and n.kind == "fn" and len(form) > 4:
-            caps = [Sym(c) for c in f["cap"].split()]
-            eff = form[4]
-            if eff == Sym("pure"):
-                form[4] = [Sym("uses")] + caps
-                continue
-            if isinstance(eff, list) and eff and eff[0] == Sym("uses"):
-                form[4] = eff + [c for c in caps if c not in eff]
-                continue
+        # add_capability is reported as a plan but never applied automatically: granting an
+        # effect is a decision (the capability system exists to make it explicit), not a typo.
         rest.append(d)
     return {i: f for i, f in nodes.items() if f != graph.nodes[i].form}, rest
 

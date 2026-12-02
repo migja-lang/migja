@@ -4,7 +4,7 @@
 **Catálogo fuente:** https://agentlanguages.dev/ (camp "verificación")
 **Para:** tesis de Migja (lenguaje agent-first angosto + modelo local chico fine-tuneado vs. frontera general)
 
-> Nota metodológica: cada dato clave cita su URL. Donde algo no está publicado, se escribe "no publicado". Los recuentos de estrellas de GitHub **no pudieron verificarse esta sesión** (la API sin autenticar devolvió HTTP 403 rate-limit); se registran como "no verificable" y se usa en su lugar la madurez/fecha/estado/licencia que sí publica el catálogo. Servidores MCP no disponibles en esta sesión: `power-terraform`, `power-postman` (fallo de arranque) y `power-supabase-hosted` (pendiente de autorización) — no afectan a esta investigación web.
+> Nota metodológica: cada dato clave cita su URL. Donde algo no está publicado, se escribe "no publicado". Los recuentos de estrellas de GitHub **no pudieron verificarse esta sesión** (la API sin autenticar devolvió HTTP 403 rate-limit); se registran como "no verificable" y se usa en su lugar la madurez/fecha/estado/licencia que sí publica el catálogo.
 
 ---
 

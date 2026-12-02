@@ -85,8 +85,15 @@ class Checker:
 
     @staticmethod
     def best(name, options):
-        m = difflib.get_close_matches(name, list(options), n=1)
-        return m[0] if m else None
+        """The single clearly-best close match, or None when there is none or it is a near tie."""
+        m = difflib.get_close_matches(name, list(options), n=2)
+        if not m:
+            return None
+        if len(m) == 2:
+            r = [difflib.SequenceMatcher(None, name, c).ratio() for c in m]
+            if r[0] - r[1] < 0.1:
+                return None
+        return m[0]
 
     def rename_fix(self, path, wrong, options, full=None, prefix=""):
         """A rename repair plan when there is one close candidate. `full` is the whole symbol at
@@ -218,6 +225,12 @@ class Checker:
                         pass
                     elif isinstance(m, list) and len(m) == 2 and m[0] == Sym("default"):
                         has_default = True
+                        lit = m[1]
+                        lt = ("bool" if isinstance(lit, bool) else "int" if isinstance(lit, int) else
+                              "float" if isinstance(lit, float) else "str" if isinstance(lit, str) else None)
+                        ok = lt == ctype or (ctype == "float" and lt == "int") or (ctype == "date" and lt == "str")
+                        if not ok:
+                            self.err("E_TYPE_MISMATCH", n.id, f"Default {dump(lit)} does not fit column '{cname}' of type {ctype}.", path)
                     elif isinstance(m, list) and len(m) == 2 and m[0] == Sym("ref") and isinstance(m[1], Sym):
                         if m[1].name not in {t.name for t in self.g.of("table")}:
                             self.err("E_DB_TABLE_NOT_FOUND", n.id, f"Column '{cname}' references unknown table '{m[1].name}'.",
@@ -528,6 +541,9 @@ class Checker:
             for i, t in enumerate(ts):
                 if t not in ("int", "float", "str", "date", ANY):
                     self.err("E_TYPE_MISMATCH", ctx.node_id, f"'{h}' needs numbers, strings or dates, got {fmt(t)}.", f"{path}[{i + 1}]")
+            kinds = {"num" if t in ("int", "float") else t for t in ts if t != ANY}
+            if len(kinds) > 1:
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"'{h}' compares different types: {', '.join(fmt(t) for t in ts)}.", path)
             return "bool"
         for i, t in enumerate(ts):
             if t not in ("int", "float", ANY):
@@ -887,6 +903,10 @@ class Checker:
         self.need("ui", ctx, path, "go")
         if self.arity(e, 1, ctx, path, "(go PATH)"):
             self.expr(e[1], ctx, path + "[1]")
+            if isinstance(e[1], str):
+                paths = {n.name for n in self.g.of("route")}
+                if e[1] not in paths:
+                    self.err("E_UNKNOWN_ROUTE", ctx.node_id, f"No route for '{e[1]}'.", path + "[1]", paths, self.suggest(e[1], paths))
         return "nil"
 
     def f_msg(self, e, ctx, path):
