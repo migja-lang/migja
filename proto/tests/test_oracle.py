@@ -196,6 +196,93 @@ class NewConstructs(unittest.TestCase):
         self.assertEqual(rt.call_fn("with_fee", [6500.0]), 7150.0)
 
 
+class AutoVersions(unittest.TestCase):
+    def test_put_after_read_needs_no_version(self):
+        from migja.graph import Session
+        g, s = load(), Session()
+        s.show(g, ["state:pick_qty"])
+        new, diags, _ = s.patch(g, "(patch (put (state pick_qty int 2)))", check)
+        self.assertEqual(diags, [], [d.short() for d in diags])
+        self.assertEqual(new.nodes["state:pick_qty"].ver, 2)
+        # the session now knows v2, so a second edit also needs no version
+        new2, diags, _ = s.patch(new, "(patch (put (state pick_qty int 3)))", check)
+        self.assertEqual((diags, new2.nodes["state:pick_qty"].ver), ([], 3))
+
+    def test_unread_node_is_rejected(self):
+        from migja.graph import Session
+        new, diags, _ = Session().patch(load(), "(patch (put (state pick_qty int 2)))", check)
+        self.assertIsNone(new)
+        self.assertEqual(codes(diags), ["E_NOT_READ"])
+
+    def test_node_changed_since_read_is_stale(self):
+        from migja.graph import Session
+        g, s = load(), Session()
+        s.show(g, ["state:pick_qty"])
+        other, _, _ = apply_patch(g, "(patch (put (state pick_qty int 9) (ver 1)))", check)  # someone else edits
+        new, diags, _ = s.patch(other, "(patch (put (state pick_qty int 2)))", check)
+        self.assertIsNone(new)
+        self.assertEqual(codes(diags), ["E_STALE_VER"])
+
+    def test_new_nodes_and_drop(self):
+        from migja.graph import Session
+        g, s = load(), Session()
+        new, diags, _ = s.patch(g, "(patch (put (state vip bool false)))", check)
+        self.assertEqual(diags, [])
+        s.show(new, ["route:/report"])
+        g2, diags, _ = s.patch(new, '(patch (drop route:/report) (put (view nav (row (link "Inventory" "/") (link "Sales" "/sales")))))', check)
+        self.assertEqual(codes(diags), ["E_NOT_READ"])  # nav was not read
+        s.show(new, ["view:nav"])
+        g2, diags, _ = s.patch(new, '(patch (drop route:/report) (put (view nav (row (link "Inventory" "/") (link "Sales" "/sales")))))', check)
+        self.assertEqual(diags, [], [d.short() for d in diags])
+        self.assertNotIn("route:/report", g2.nodes)
+
+
+class RepairPlans(unittest.TestCase):
+    def repair(self, patch, reads=None):
+        from migja.graph import repair_patch
+        g = load()
+        fixed, rest = repair_patch(g, patch, check, reads)
+        self.assertIsNotNone(fixed, [d.short() for d in rest])
+        new, diags, _ = apply_patch(g, fixed, check, reads)
+        self.assertEqual(diags, [], [d.short() for d in diags])
+        return new
+
+    def test_typo_in_column_name(self):
+        new = self.repair("(patch (put (view report (col (grid (query products (where (< stok 5))) (cols name)))) (ver 1)))")
+        self.assertIn("(< stock 5)", new.nodes["view:report"].src)
+
+    def test_typo_in_field_access(self):
+        self.repair("(patch (put (fn cart_total ((items (list CartItem))) float pure"
+                    " (acc items 0.0 (fn (a x) (+ a (* x.qty x.prise))))) (ver 1)))")
+
+    def test_typo_in_function_name_and_state(self):
+        new = self.repair("(patch (put (fn grand () float (uses state) (cart_totl carts))))")
+        self.assertIn("(cart_total cart)", new.nodes["fn:grand"].src)
+
+    def test_missing_capability(self):
+        new = self.repair("(patch (put (fn reset_cart () nil pure (set cart (list)))))")
+        self.assertIn("(uses state)", new.nodes["fn:reset_cart"].src)
+
+    def test_grid_column_typo(self):
+        self.repair("(patch (put (view report (col (grid (query sales) (cols day totl)))) (ver 1)))")
+
+    def test_put_then_drop_same_node(self):
+        # Seen from base Qwen3-8B under GBNF: it "replaces" by adding the new node and dropping the old one.
+        g = load()
+        reads = {i: n.ver for i, n in g.nodes.items()}
+        p = '(patch (put (view nav (row (link "Inventory" "/") (link "Sales" "/sales") (link "Report" "/report")))) (drop view:nav))'
+        new, diags, _ = apply_patch(g, p, check, reads)
+        self.assertIsNone(new)
+        self.assertEqual(codes(diags), ["E_BAD_PATCH"])
+        self.repair(p, reads)
+
+    def test_no_plan_when_ambiguous_or_unknown(self):
+        from migja.graph import repair_patch
+        fixed, rest = repair_patch(load(), "(patch (put (fn f () int pure (zzzz 1))))", check)
+        self.assertIsNone(fixed)
+        self.assertEqual(codes(rest), ["E_UNKNOWN_FN"])
+
+
 class Patches(unittest.TestCase):
     def test_vip_patch_applies_and_bumps_versions(self):
         g = load()

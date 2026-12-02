@@ -93,14 +93,15 @@ The model changes the program only through a patch:
 
 ```lisp
 (patch
-  (put NODE)              ; add a new node
-  (put NODE (ver N))      ; replace a node whose current revision is N
-  (drop ID (ver N)))      ; delete a node
+  (put NODE)              ; add a node, or replace one you have read
+  (drop ID))              ; delete a node you have read
 ```
 
-A patch applies atomically: if any operation fails the check, nothing is written. A stale revision fails with `E_STALE_REV` and the model must re-query the node. Revision numbers stand in for content hashes in the model-facing language because they cost fewer tokens; the engine still keeps content hashes internally.
+You never write versions. The tool remembers the version of every node you read with `migja query nodes`; when you `put` an existing node it checks that nobody changed it since your read. Replacing or dropping a node you have not read fails with `E_NOT_READ`: query it first. A node changed since your read fails with `E_STALE_VER`: query it again. A patch applies atomically: if any operation fails the check, nothing is written.
 
-Open question: the base model forgot `(ver N)` in every replace (see `benchmark/results/step-1-report.md`). Whether to keep it mandatory is decided with pilot data.
+Diagnostics may carry a `fix` (a typed repair plan, such as renaming a misspelled column or adding a missing capability). The tool can apply it for you with `migja patch --fix`; you only rewrite what no plan covers.
+
+Tools and scripts without a session may still write `(put NODE (ver N))` and `(drop ID (ver N))`.
 
 ## 6. Queries
 
