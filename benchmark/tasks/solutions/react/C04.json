@@ -1,0 +1,27 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <a href=\"/top\">Top</a>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/top\" element={<Top />} />\n      </Routes>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Top() {\n  const [rows, setRows] = useState([])\n  useEffect(() => {\n    fetch('/api/top')\n      .then((r) => r.json())\n      .then(setRows)\n  }, [])\n  return (\n    <div>\n      <h1>Top</h1>\n      <table>\n        <thead>\n          <tr>\n            <th>name</th>\n            <th>units</th>\n          </tr>\n        </thead>\n        <tbody>\n          {rows.map((r, i) => (\n            <tr key={i}>\n              <td>{r.name}</td>\n              <td>{r.units}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/top\")\ndef top():\n    con = get_con()\n    rows = con.execute(\n        \"SELECT p.name AS name, SUM(i.qty) AS units FROM sale_items i \"\n        \"JOIN products p ON p.id = i.product GROUP BY p.id ORDER BY units DESC LIMIT 5\"\n    ).fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n# Serve built frontend assets."
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")",
+  "new": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")\n\n\n@app.get(\"/{full_path:path}\")\ndef spa_fallback(full_path: str):\n    return FileResponse(DIST / \"index.html\")"
+ }
+]

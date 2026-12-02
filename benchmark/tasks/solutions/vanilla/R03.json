@@ -1,0 +1,7 @@
+[
+  {
+    "file": "static/app.js",
+    "old": "    total += line.price;",
+    "new": "    total += line.qty * line.price;"
+  }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Suppliers\" \"/suppliers\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table suppliers (id int pk auto) (name str) (phone str))\n\n(state supplier_name str \"\")\n\n(state supplier_phone str \"\")\n\n(fn add_supplier () nil (uses db state ui)\n  (insert suppliers (rec (name supplier_name) (phone supplier_phone)))\n  (set supplier_name \"\")\n  (set supplier_phone \"\")\n  (msg \"Supplier added\"))\n\n(view suppliers\n  (col\n    (show nav)\n    (text \"Suppliers\" title)\n    (row (input supplier_name) (input supplier_phone) (button \"Add supplier\" (on (add_supplier))))\n    (grid (query suppliers (order name)) (cols name phone))))\n\n(route \"/suppliers\" suppliers)\n"
+ }
+]

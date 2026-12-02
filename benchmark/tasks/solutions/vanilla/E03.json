@@ -1,0 +1,7 @@
+[
+ {
+  "file": "static/app.js",
+  "old": "  const name = val(\"new_name\");\n  const price = parseFloat(val(\"new_price\") || \"0\");\n  const stock = parseInt(val(\"new_stock\") || \"0\", 10);\n  const r = await fetch(\"/api/products\", {",
+  "new": "  const name = val(\"new_name\");\n  const price = parseFloat(val(\"new_price\") || \"0\");\n  const stock = parseInt(val(\"new_stock\") || \"0\", 10);\n  if (price <= 0 || stock < 0) {\n    showMsg(\"Invalid product\");\n    return;\n  }\n  const r = await fetch(\"/api/products\", {"
+ }
+]

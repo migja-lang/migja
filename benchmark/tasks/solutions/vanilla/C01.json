@@ -1,0 +1,22 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS suppliers (\n                id    INTEGER PRIMARY KEY AUTOINCREMENT,\n                name  TEXT,\n                phone TEXT\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/suppliers\">Suppliers</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class NewSupplier(BaseModel):\n    name: str\n    phone: str = \"\"\n\n\n@app.get(\"/suppliers\")\ndef page_suppliers():\n    with connect() as con:\n        rows = con.execute(\"SELECT name, phone FROM suppliers ORDER BY id\").fetchall()\n    trs = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{html.escape(p or '')}</td></tr>\" for n, p in rows\n    )\n    body = f\"\"\"\n      <h1>Suppliers</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <input placeholder=\"supplier_name\" type=\"text\">\n        <input placeholder=\"supplier_phone\" type=\"text\">\n        <button onclick=\"addSupplier()\">Add supplier</button>\n      </div>\n      <table id=\"suppliers\"><thead><tr><th>name</th><th>phone</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Suppliers\", body)\n\n\n@app.get(\"/api/suppliers\")\ndef list_suppliers():\n    with connect() as con:\n        rows = con.execute(\"SELECT name, phone FROM suppliers ORDER BY id\").fetchall()\n    return [{\"name\": r[0], \"phone\": r[1]} for r in rows]\n\n\n@app.post(\"/api/suppliers\")\ndef add_supplier(s: NewSupplier):\n    name = s.name.strip()\n    if not name:\n        return JSONResponse({\"ok\": False}, status_code=400)\n    with connect() as con:\n        con.execute(\"INSERT INTO suppliers (name, phone) VALUES (?, ?)\", (name, s.phone.strip()))\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function addSupplier() {\n  const name = val(\"supplier_name\");\n  const phone = val(\"supplier_phone\");\n  const r = await fetch(\"/api/suppliers\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ name: name, phone: phone }),\n  });\n  if (r.ok) {\n    const n = document.querySelector('[placeholder=\"supplier_name\"]');\n    if (n) n.value = \"\";\n    const p = document.querySelector('[placeholder=\"supplier_phone\"]');\n    if (p) p.value = \"\";\n    showMsg(\"Supplier added\");\n    await refreshSuppliers();\n  }\n}\n\nasync function refreshSuppliers() {\n  const rows = await (await fetch(\"/api/suppliers\")).json();\n  const tb = document.querySelector(\"#suppliers tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  for (const s of rows) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, s.name);\n    addCell(tr, s.phone);\n    tb.appendChild(tr);\n  }\n}\n\nfunction showMsg(text) {"
+ }
+]

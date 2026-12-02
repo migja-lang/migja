@@ -1,0 +1,32 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "      <Link to=\"/report\">Report</Link>\n    </nav>",
+  "new": "      <Link to=\"/report\">Report</Link>{' | '}\n      <a href=\"/orders\">Orders</a>\n    </nav>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <Route path=\"/report\" element={<Report />} />\n      </Routes>",
+  "new": "        <Route path=\"/report\" element={<Report />} />\n        <Route path=\"/orders\" element={<Orders />} />\n      </Routes>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "export default function App() {",
+  "new": "function Orders() {\n  const [products, setProducts] = useState([])\n  const [orders, setOrders] = useState([])\n  const [sel, setSel] = useState('')\n  const [qty, setQty] = useState('')\n  const load = () => {\n    fetch('/api/products')\n      .then((r) => r.json())\n      .then(setProducts)\n    fetch('/api/orders')\n      .then((r) => r.json())\n      .then(setOrders)\n  }\n  useEffect(() => {\n    load()\n  }, [])\n  const add = async () => {\n    await fetch('/api/orders', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ product: Number(sel), qty: Number(qty) }),\n    })\n    load()\n  }\n  const receive = async (id) => {\n    await fetch('/api/orders/' + id + '/receive', { method: 'POST' })\n    load()\n  }\n  return (\n    <div>\n      <h1>Orders</h1>\n      <select value={sel} onChange={(e) => setSel(e.target.value)}>\n        <option value=\"\"></option>\n        {products.map((p) => (\n          <option key={p.id} value={p.id}>{p.name}</option>\n        ))}\n      </select>\n      <input type=\"number\" placeholder=\"order_qty\" value={qty} onChange={(e) => setQty(e.target.value)} />\n      <button onClick={add}>Add order</button>\n      <table>\n        <thead>\n          <tr>\n            <th>name</th>\n            <th>qty</th>\n            <th>status</th>\n          </tr>\n        </thead>\n        <tbody>\n          {orders.map((o) => (\n            <tr key={o.id}>\n              <td>{o.name}</td>\n              <td>{o.qty}</td>\n              <td>{o.status}</td>\n              <td>{o.status === 'pending' ? <button onClick={() => receive(o.id)}>Receive</button> : null}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  )\n}\n\n\nexport default function App() {"
+ },
+ {
+  "file": "server.py",
+  "old": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        \"\"\"",
+  "new": "        CREATE TABLE IF NOT EXISTS sale_items (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            sale INTEGER,\n            product INTEGER,\n            qty INTEGER,\n            price REAL\n        );\n        CREATE TABLE IF NOT EXISTS orders (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            product INTEGER,\n            qty INTEGER,\n            status TEXT\n        );\n        \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.get(\"/api/orders\")\ndef list_orders():\n    con = get_con()\n    rows = con.execute(\n        \"SELECT o.id, p.name AS name, o.qty, o.status FROM orders o \"\n        \"JOIN products p ON p.id = o.product ORDER BY o.id\"\n    ).fetchall()\n    con.close()\n    return [dict(r) for r in rows]\n\n\n@app.post(\"/api/orders\")\nasync def add_order(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\"INSERT INTO orders (product, qty, status) VALUES (?, ?, 'pending')\",\n                (data[\"product\"], int(data[\"qty\"])))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n@app.post(\"/api/orders/{order_id}/receive\")\ndef receive_order(order_id: int):\n    con = get_con()\n    row = con.execute(\"SELECT product, qty, status FROM orders WHERE id = ?\", (order_id,)).fetchone()\n    if row and row[\"status\"] == \"pending\":\n        con.execute(\"UPDATE orders SET status = 'received' WHERE id = ?\", (order_id,))\n        con.execute(\"UPDATE products SET stock = stock + ? WHERE id = ?\", (row[\"qty\"], row[\"product\"]))\n        con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")",
+  "new": "@app.get(\"/\")\n@app.get(\"/sales\")\n@app.get(\"/report\")\ndef spa():\n    return FileResponse(DIST / \"index.html\")\n\n\n@app.get(\"/{full_path:path}\")\ndef spa_fallback(full_path: str):\n    return FileResponse(DIST / \"index.html\")"
+ }
+]

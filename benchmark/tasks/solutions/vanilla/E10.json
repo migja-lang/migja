@@ -1,0 +1,7 @@
+[
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/report\")\ndef page_report():\n    with connect() as con:\n        sales = con.execute(\n            \"SELECT day, total FROM sales ORDER BY day DESC, id DESC\"\n        ).fetchall()\n    rows = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(t)}</td></tr>\" for d, t in sales\n    )\n    body = f\"\"\"\n      <h1>Sales</h1>{NAV}\n      <table id=\"report\"><thead><tr><th>day</th><th>total</th></tr></thead>\n        <tbody>{rows}</tbody></table>\n    \"\"\"\n    return shell(\"Sales\", body)",
+  "new": "@app.get(\"/report\")\ndef page_report():\n    with connect() as con:\n        sales = con.execute(\n            \"SELECT s.day, s.total, COALESCE(SUM(i.qty), 0) AS items FROM sales s \"\n            \"LEFT JOIN sale_items i ON i.sale = s.id \"\n            \"GROUP BY s.id ORDER BY s.day DESC, s.id DESC\"\n        ).fetchall()\n    rows = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(t)}</td><td>{it}</td></tr>\" for d, t, it in sales\n    )\n    body = f\"\"\"\n      <h1>Sales</h1>{NAV}\n      <table id=\"report\"><thead><tr><th>day</th><th>total</th><th>items</th></tr></thead>\n        <tbody>{rows}</tbody></table>\n    \"\"\"\n    return shell(\"Sales\", body)"
+ }
+]

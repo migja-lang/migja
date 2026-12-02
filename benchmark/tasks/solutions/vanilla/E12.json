@@ -1,0 +1,32 @@
+[
+ {
+  "file": "server.py",
+  "old": "                total REAL\n            );",
+  "new": "                total REAL,\n                payment TEXT\n            );"
+ },
+ {
+  "file": "server.py",
+  "old": "        <select id=\"product\">{options}</select>\n        <input placeholder=\"pick_qty\" type=\"number\" value=\"1\">\n        <button onclick=\"addToCart()\">Add to cart</button>",
+  "new": "        <select id=\"product\">{options}</select>\n        <input placeholder=\"pick_qty\" type=\"number\" value=\"1\">\n        <select id=\"payment\"><option value=\"cash\">cash</option><option value=\"card\">card</option></select>\n        <button onclick=\"addToCart()\">Add to cart</button>"
+ },
+ {
+  "file": "static/app.js",
+  "old": "    body: JSON.stringify({\n      items: CART.map((l) => ({ product: l.product, qty: l.qty })),\n    }),",
+  "new": "    body: JSON.stringify({\n      items: CART.map((l) => ({ product: l.product, qty: l.qty })),\n      payment: (document.getElementById(\"payment\") || {}).value || \"cash\",\n    }),"
+ },
+ {
+  "file": "server.py",
+  "old": "class NewSale(BaseModel):\n    items: list[CartLine]",
+  "new": "class NewSale(BaseModel):\n    items: list[CartLine]\n    payment: str = \"cash\""
+ },
+ {
+  "file": "server.py",
+  "old": "cur = con.execute(\"INSERT INTO sales (day, total) VALUES (?, ?)\", (day, total))",
+  "new": "cur = con.execute(\"INSERT INTO sales (day, total, payment) VALUES (?, ?, ?)\", (day, total, sale.payment))"
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/report\")\ndef page_report():\n    with connect() as con:\n        sales = con.execute(\n            \"SELECT day, total FROM sales ORDER BY day DESC, id DESC\"\n        ).fetchall()\n    rows = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(t)}</td></tr>\" for d, t in sales\n    )\n    body = f\"\"\"\n      <h1>Sales</h1>{NAV}\n      <table id=\"report\"><thead><tr><th>day</th><th>total</th></tr></thead>\n        <tbody>{rows}</tbody></table>\n    \"\"\"\n    return shell(\"Sales\", body)",
+  "new": "@app.get(\"/report\")\ndef page_report():\n    with connect() as con:\n        sales = con.execute(\n            \"SELECT day, total, payment FROM sales ORDER BY day DESC, id DESC\"\n        ).fetchall()\n    rows = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{fmt(t)}</td><td>{html.escape(pm or '')}</td></tr>\"\n        for d, t, pm in sales\n    )\n    body = f\"\"\"\n      <h1>Sales</h1>{NAV}\n      <table id=\"report\"><thead><tr><th>day</th><th>total</th><th>payment</th></tr></thead>\n        <tbody>{rows}</tbody></table>\n    \"\"\"\n    return shell(\"Sales\", body)"
+ }
+]

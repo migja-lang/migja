@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "    (show product_form)))",
+  "new": "    (show product_form)\n    (show partner_button)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table settings (id int pk) (partner bool (default false)))\n\n(fn toggle_partner () nil (uses db)\n  (match (first (query settings (where (= id 1))))\n    (nil (insert settings (rec (id 1) (partner true))))\n    ((some s) (update settings (where (= id 1)) (rec (partner (not partner)))))))\n\n(view partner_button\n  (row\n    (when (> (len (query settings (where partner))) 0)\n      (button \"Cancelar sociedad\" (on (toggle_partner)) danger))\n    (when (= (len (query settings (where partner))) 0)\n      (button \"Volverse socio\" (on (toggle_partner))))))"
+ }
+]

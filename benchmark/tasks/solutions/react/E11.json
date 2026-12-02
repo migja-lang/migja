@@ -1,0 +1,17 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [products, setProducts] = useState([])\n  const [name, setName] = useState('')",
+  "new": "  const [products, setProducts] = useState([])\n  const [lowLimit, setLowLimit] = useState('5')\n  const [name, setName] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "  const low = products.filter((p) => p.stock < 5)",
+  "new": "  const low = products.filter((p) => p.stock < Number(lowLimit))"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "      <h1>Inventory</h1>\n      <table>",
+  "new": "      <h1>Inventory</h1>\n      <input placeholder=\"low_limit\" value={lowLimit} onChange={(e) => setLowLimit(e.target.value)} />\n      <table>"
+ }
+]

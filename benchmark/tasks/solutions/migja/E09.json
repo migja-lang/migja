@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(show product_form)))",
+  "new": "(show product_form)\n    (row (select edit_product (query products (fields (value id) (label name)))) (number edit_price) (button \"Update price\" (on (update_price))))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state edit_product int 0)\n\n(state edit_price float 0.0)\n\n(fn update_price () nil (uses db state ui)\n  (update products (where (= id edit_product)) (rec (price edit_price)))\n  (msg \"Price updated\"))\n"
+ }
+]

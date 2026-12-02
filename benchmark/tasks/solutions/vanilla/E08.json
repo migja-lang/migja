@@ -1,0 +1,17 @@
+[
+ {
+  "file": "server.py",
+  "old": "        <button onclick=\"addProduct()\">Add</button>\n      </div>",
+  "new": "        <button onclick=\"addProduct()\">Add</button>\n      </div>\n      <button onclick=\"deleteEmpty()\">Delete empty</button>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "@app.post(\"/api/products/delete-empty\")\ndef delete_empty():\n    with connect() as con:\n        con.execute(\"DELETE FROM products WHERE stock = 0\")\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function deleteEmpty() {\n  const r = await fetch(\"/api/products/delete-empty\", { method: \"POST\" });\n  if (r.ok) await refreshInventory();\n}\n\nfunction showMsg(text) {"
+ }
+]

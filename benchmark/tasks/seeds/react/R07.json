@@ -1,0 +1,7 @@
+[
+ {
+  "file": "server.py",
+  "old": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)",
+  "new": "        total = 0"
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(insert sales (rec (day (today)) (total 0.0)))",
+  "new": "(insert sales (rec (day (today)) (total (cart_total cart))))"
+ }
+]

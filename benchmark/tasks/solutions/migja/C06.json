@@ -1,0 +1,32 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(table products (id int pk auto) (name str unique) (price float) (stock int (default 0)))",
+  "new": "(table products (id int pk auto) (name str unique) (price float) (stock int (default 0)) (category str (default \"\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(insert products (rec (name new_name) (price new_price) (stock new_stock)))",
+  "new": "(insert products (rec (name new_name) (price new_price) (stock new_stock) (category new_category)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(row (input new_name) (number new_price) (number new_stock)\n    (button \"Add\" (on (add_product)))))",
+  "new": "(row (input new_name) (number new_price) (number new_stock)\n    (select new_category (query categories (fields (value name) (label name))))\n    (button \"Add\" (on (add_product)))))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(cols name price stock)",
+  "new": "(cols name price stock category)"
+ },
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Categories\" \"/categories\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table categories (id int pk auto) (name str))\n\n(state category_name str \"\")\n\n(state new_category str \"\")\n\n(fn add_category () nil (uses db state ui)\n  (insert categories (rec (name category_name)))\n  (set category_name \"\")\n  (msg \"Category added\"))\n\n(view categories\n  (col\n    (show nav)\n    (text \"Categories\" title)\n    (row (input category_name) (button \"Add category\" (on (add_category))))\n    (grid (query categories (order name)) (cols name))))\n\n(route \"/categories\" categories)\n"
+ }
+]

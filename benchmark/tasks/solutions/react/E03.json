@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const add = async () => {\n    await fetch('/api/products', {",
+  "new": "  const add = async () => {\n    if (Number(price) <= 0 || Number(stock) < 0) {\n      setMsg('Invalid product')\n      return\n    }\n    await fetch('/api/products', {"
+ }
+]

@@ -68,7 +68,9 @@ En **Migja IR compacto** (conteo de tokens a medir con el tokenizador real de Qw
 - Keywords legibles en inglés y no símbolos crípticos: en B-IR el propio modelo reescribió los opcodes ilegibles a palabras, y NERD midió que las palabras cuestan menos tokens que los símbolos (ver `research/competitors/lote-c-sintaxis-densa.md`).
 - Es **100% verificable estáticamente** por el motor en Rust (tipos de `x.qty`, `x.price`, retorno `f64`, efecto `pure`) **antes** de tocar la app compilada.
 
-## 4. Protocolo del Agente (Solución al límite de 8K–16K VRAM)
+## 4. Protocolo del Agente (Solución al límite de contexto en VRAM)
+
+Medido el 2026-12-01 en la RTX 4090 (`benchmark/results/step-0-report.md`): `qwen3-coder:30b` solo funciona con ~8K de contexto (con flash attention y KV cache de 8 bits); Qwen3-8B llega a su máximo de 40.960 tokens usando menos de 12 GB.
 
 En vez de inyectar 15 archivos completos al contexto del LLM local, el agente interactúa con `migja.exe` por CLI (o *tool calls*):
 
@@ -109,4 +111,4 @@ El modelo especialista es la tesis, así que se prueba desde la Fase 0 en versi�
 
 ## 7. Posicionamiento frente a otros lenguajes agent-first
 
-De los 52 lenguajes catalogados en agentlanguages.dev (30-nov-2026), ninguno entrena un modelo propio, ninguno usa el compilador para generar su dataset y casi ninguno apunta a apps visuales locales. Ideas adoptadas de ellos: JSON Patch con IDs persistentes (X07, SEMAPRAX), hash que cubre los nodos llamados (Tacit), códigos de error estables con repair plans tipados (Zero, Vera), skill empaquetada en el binario (Vow), GBNF/logit masks (Axis, MoonBit). Detalle en `research/competitors/SINTESIS.md`.
+De los 52 lenguajes catalogados en agentlanguages.dev (30-nov-2026), ninguno entrena un modelo propio, ninguno usa el compilador para generar su dataset y casi ninguno apunta a apps visuales locales. Ideas adoptadas de ellos: parches estructurados por nodo con IDs persistentes (X07, SEMAPRAX; Migja usa S-expressions en vez de JSON Patch porque midió que cuestan menos tokens), hash que cubre los nodos llamados (Tacit), códigos de error estables con repair plans tipados (Zero, Vera), skill empaquetada en el binario (Vow), GBNF/logit masks (Axis, MoonBit). Detalle en `research/competitors/SINTESIS.md`.

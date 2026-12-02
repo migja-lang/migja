@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "date": "2026-12-01T13:54:10",
+    "gpu": "NVIDIA GeForce RTX 4090, 24564 MiB",
+    "ollama_version": "0.40.18",
+    "flash_attention": "1",
+    "kv_cache_type": "q8_0"
+  },
+  "rows": [
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 8192,
+      "load_s": 17.1,
+      "size_gb": 18.9,
+      "size_vram_gb": 18.9,
+      "fully_in_vram": true,
+      "ollama_context_length": 8192,
+      "gpu_used_mib": 20712,
+      "prompt_tokens": 4098,
+      "prompt_tok_s": 7205.4,
+      "output_tokens": 181,
+      "gen_tok_s": 190.9,
+      "gpu_used_mib_after": 20736
+    },
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 16384,
+      "load_s": 14.4,
+      "size_gb": 19.35,
+      "size_vram_gb": 19.35,
+      "fully_in_vram": true,
+      "ollama_context_length": 16384,
+      "gpu_used_mib": 21136,
+      "error": "generation failed: HTTP Error 500: Internal Server Error"
+    },
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 32768,
+      "error": "load failed: HTTP Error 500: Internal Server Error"
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 8192,
+      "load_s": 6.2,
+      "size_gb": 5.75,
+      "size_vram_gb": 5.75,
+      "fully_in_vram": true,
+      "ollama_context_length": 8192,
+      "gpu_used_mib": 7960,
+      "prompt_tokens": 4098,
+      "prompt_tok_s": 7582.1,
+      "output_tokens": 101,
+      "gen_tok_s": 115.7,
+      "gpu_used_mib_after": 7967
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 16384,
+      "load_s": 2.3,
+      "size_gb": 6.41,
+      "size_vram_gb": 6.41,
+      "fully_in_vram": true,
+      "ollama_context_length": 16384,
+      "gpu_used_mib": 8459,
+      "prompt_tokens": 8194,
+      "prompt_tok_s": 8449.4,
+      "output_tokens": 135,
+      "gen_tok_s": 107.3,
+      "gpu_used_mib_after": 8556
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 32768,
+      "load_s": 2.3,
+      "size_gb": 7.72,
+      "size_vram_gb": 7.72,
+      "fully_in_vram": true,
+      "ollama_context_length": 32768,
+      "gpu_used_mib": 9730,
+      "prompt_tokens": 16386,
+      "prompt_tok_s": 8301.3,
+      "output_tokens": 94,
+      "gen_tok_s": 109.3,
+      "gpu_used_mib_after": 9731
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 65536,
+      "load_s": 2.3,
+      "size_gb": 8.68,
+      "size_vram_gb": 8.68,
+      "fully_in_vram": true,
+      "ollama_context_length": 40960,
+      "gpu_used_mib": 10645,
+      "prompt_tokens": 20482,
+      "prompt_tok_s": 7907.5,
+      "output_tokens": 88,
+      "gen_tok_s": 103.2,
+      "gpu_used_mib_after": 10613
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 131072,
+      "load_s": 2.2,
+      "size_gb": 8.68,
+      "size_vram_gb": 8.68,
+      "fully_in_vram": true,
+      "ollama_context_length": 40960,
+      "gpu_used_mib": 10589,
+      "prompt_tokens": 20482,
+      "prompt_tok_s": 8032.9,
+      "output_tokens": 88,
+      "gen_tok_s": 103.4,
+      "gpu_used_mib_after": 10626
+    }
+  ]
+}

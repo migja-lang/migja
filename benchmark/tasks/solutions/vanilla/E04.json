@@ -1,0 +1,12 @@
+[
+ {
+  "file": "server.py",
+  "old": "<table id=\"cart\"><thead><tr><th>name</th><th>qty</th><th>price</th></tr></thead>",
+  "new": "<table id=\"cart\"><thead><tr><th>name</th><th>qty</th><th>price</th><th>subtotal</th></tr></thead>"
+ },
+ {
+  "file": "static/app.js",
+  "old": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}",
+  "new": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    addCell(tr, line.qty * line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}"
+ }
+]

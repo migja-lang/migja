@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    const p = products.find((x) => String(x.id) === String(sel))\n    const q = Number(qty)\n    if (!p || q > p.stock) {\n      setMsg('Not enough stock')\n      return\n    }\n    setCart([...cart, { product: p.id, name: p.name, qty: q, price: p.price }])\n    setMsg('')",
+  "new": "    const p = products.find((x) => String(x.id) === String(sel))\n    const q = Number(qty)\n    const existing = cart.find((l) => p && l.product === p.id)\n    const current = existing ? existing.qty : 0\n    if (!p || current + q > p.stock) {\n      setMsg('Not enough stock')\n      return\n    }\n    if (existing) {\n      setCart(cart.map((l) => (l.product === p.id ? { ...l, qty: l.qty + q } : l)))\n    } else {\n      setCart([...cart, { product: p.id, name: p.name, qty: q, price: p.price }])\n    }\n    setMsg('')"
+ }
+]

@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(fn add_product () nil (uses db state ui)\n  (insert products (rec (name new_name) (price new_price) (stock new_stock)))\n  (set new_name \"\")\n  (msg \"Product added\"))",
+  "new": "(fn add_product () nil (uses db state ui)\n  (if (or (<= new_price 0.0) (< new_stock 0))\n    (msg \"Invalid product\")\n    (do\n      (insert products (rec (name new_name) (price new_price) (stock new_stock)))\n      (set new_name \"\")\n      (msg \"Product added\"))))"
+ }
+]

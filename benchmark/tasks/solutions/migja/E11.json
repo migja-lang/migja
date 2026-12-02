@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(grid (query products (where (< stock 5))) (cols name stock))",
+  "new": "(number low_limit)\n    (grid (query products (where (< stock low_limit))) (cols name stock))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state low_limit int 5)\n"
+ }
+]

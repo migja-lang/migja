@@ -1,0 +1,12 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const total = cart.reduce((s, l) => s + l.qty * l.price, 0)",
+  "new": "  const subtotal = cart.reduce((s, l) => s + l.qty * l.price, 0)\n  const total = Math.round(subtotal * 110) / 100"
+ },
+ {
+  "file": "server.py",
+  "old": "        total = sum(it[\"qty\"] * it[\"price\"] for it in items)",
+  "new": "        total = round(sum(it[\"qty\"] * it[\"price\"] for it in items) * 1.1, 2)"
+ }
+]

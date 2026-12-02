@@ -1,0 +1,7 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const total = cart.reduce((s, l) => s + l.qty * l.price, 0)",
+  "new": "  const total = cart.reduce((s, l) => s + l.price, 0)"
+ }
+]

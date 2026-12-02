@@ -1,0 +1,7 @@
+[
+ {
+  "file": "static/app.js",
+  "old": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (const line of CART) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}",
+  "new": "function renderCart() {\n  const tb = document.querySelector(\"#cart tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  let total = 0;\n  for (let i = 0; i < CART.length; i++) {\n    const line = CART[i];\n    const tr = document.createElement(\"tr\");\n    addCell(tr, line.name);\n    addCell(tr, line.qty);\n    addCell(tr, line.price);\n    const td = document.createElement(\"td\");\n    const btn = document.createElement(\"button\");\n    btn.textContent = \"Remove\";\n    const idx = i;\n    btn.onclick = function () {\n      CART.splice(idx, 1);\n      renderCart();\n    };\n    td.appendChild(btn);\n    tr.appendChild(td);\n    tb.appendChild(tr);\n    total += line.qty * line.price;\n  }\n  const t = document.getElementById(\"total\");\n  if (t) t.textContent = \"Total: \" + total;\n}"
+ }
+]

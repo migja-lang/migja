@@ -1,0 +1,7 @@
+[
+  {
+    "file": "server.py",
+    "old": "                price REAL,",
+    "new": "                unit_price REAL,"
+  }
+]

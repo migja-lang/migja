@@ -1,0 +1,22 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS notes (\n                id   INTEGER PRIMARY KEY AUTOINCREMENT,\n                day  TEXT,\n                text TEXT\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/notes\">Notes</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "class NewNote(BaseModel):\n    text: str\n\n\n@app.get(\"/notes\")\ndef page_notes():\n    with connect() as con:\n        rows = con.execute(\"SELECT day, text FROM notes ORDER BY id DESC\").fetchall()\n    trs = \"\".join(\n        f\"<tr><td>{html.escape(d)}</td><td>{html.escape(t)}</td></tr>\" for d, t in rows\n    )\n    body = f\"\"\"\n      <h1>Notes</h1>{NAV}\n      <div id=\"msg\"></div>\n      <div>\n        <input placeholder=\"note_text\" type=\"text\">\n        <button onclick=\"addNote()\">Add note</button>\n      </div>\n      <table id=\"notes\"><thead><tr><th>day</th><th>text</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Notes\", body)\n\n\n@app.get(\"/api/notes\")\ndef list_notes():\n    with connect() as con:\n        rows = con.execute(\"SELECT day, text FROM notes ORDER BY id DESC\").fetchall()\n    return [{\"day\": r[0], \"text\": r[1]} for r in rows]\n\n\n@app.post(\"/api/notes\")\ndef add_note(n: NewNote):\n    text = n.text.strip()\n    if not text:\n        return JSONResponse({\"ok\": False}, status_code=400)\n    day = dt.date.today().isoformat()\n    with connect() as con:\n        con.execute(\"INSERT INTO notes (day, text) VALUES (?, ?)\", (day, text))\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function addNote() {\n  const text = val(\"note_text\");\n  const r = await fetch(\"/api/notes\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ text: text }),\n  });\n  if (r.ok) {\n    const n = document.querySelector('[placeholder=\"note_text\"]');\n    if (n) n.value = \"\";\n    showMsg(\"Note added\");\n    await refreshNotes();\n  }\n}\n\nasync function refreshNotes() {\n  const rows = await (await fetch(\"/api/notes\")).json();\n  const tb = document.querySelector(\"#notes tbody\");\n  if (!tb) return;\n  tb.innerHTML = \"\";\n  for (const n of rows) {\n    const tr = document.createElement(\"tr\");\n    addCell(tr, n.day);\n    addCell(tr, n.text);\n    tb.appendChild(tr);\n  }\n}\n\nfunction showMsg(text) {"
+ }
+]

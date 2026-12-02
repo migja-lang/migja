@@ -1,0 +1,47 @@
+# Migja v0.1 patch grammar for constrained decoding (llama.cpp GBNF).
+#
+# It guarantees a well-formed patch: balanced parentheses, closed strings, valid
+# node headers, column and parameter lists, effects and versions. Expression and
+# UI bodies are generic S-expressions here; types, arity, names and capabilities
+# are left to `migja check`, which runs right after and feeds diagnostics back.
+
+root    ::= patch
+patch   ::= "(patch" (ws op)+ ")"
+op      ::= put | drop
+put     ::= "(put" ws node (ws ver)? ")"
+drop    ::= "(drop" ws nodeid ws ver ")"
+ver     ::= "(ver" ws int ")"
+nodeid  ::= kind ":" (ident | path)
+kind    ::= "table" | "type" | "state" | "fn" | "view" | "route"
+path    ::= "/" [a-zA-Z0-9_/-]*
+
+node    ::= table | type | state | fn | view | route
+table   ::= "(table" ws ident (ws col)+ ")"
+col     ::= "(" ident ws coltype (ws colmod)* ")"
+coltype ::= "int" | "float" | "str" | "bool" | "date"
+colmod  ::= "pk" | "auto" | "unique" | "(default" ws lit ")" | "(ref" ws ident ")"
+type    ::= "(type" ws ident (ws field)+ ")"
+field   ::= "(" ident ws ty ")"
+ty      ::= ident | "(list" ws ty ")" | "(opt" ws ty ")"
+state   ::= "(state" ws ident ws ty ws sx ")"
+fn      ::= "(fn" ws ident ws params ws ty ws effect (ws sx)+ ")"
+params  ::= "()" | "(" param (ws param)* ")"
+param   ::= "(" ident ws ty ")"
+effect  ::= "pure" | "(uses" (ws cap)+ ")"
+cap     ::= "db" | "state" | "ui" | "http"
+view    ::= "(view" ws ident ws sx ")"
+route   ::= "(route" ws string ws ident ")"
+
+sx      ::= atom | "()" | "(" sx (ws sx)* ")"
+atom    ::= number | string | sym
+sym     ::= [a-zA-Z_] [a-zA-Z0-9_.]* | opsym
+opsym   ::= "+" | "-" | "*" | "/" | "%" | "=" | "!=" | "<" | "<=" | ">" | ">="
+lit     ::= number | string | "true" | "false"
+ident   ::= [a-zA-Z_] [a-zA-Z0-9_]*
+int     ::= [0-9]+
+number  ::= "-"? [0-9]+ ("." [0-9]+)?
+string  ::= "\"" ([^"\\\n] | "\\" ["\\nt])* "\""
+
+# One separator: a space, or a newline plus bounded indentation (keeps the model
+# from looping on whitespace).
+ws      ::= " " | "\n" [ ]{0,16}

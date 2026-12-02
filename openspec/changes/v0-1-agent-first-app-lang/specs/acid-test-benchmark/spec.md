@@ -34,6 +34,18 @@ C2, C3 and C5 are mandatory. C5 is the control: same model, same fine-tuning rec
 - WHEN each configuration runs every task with at most 3 repair attempts
 - THEN the harness MUST record pass@1, pass after repair, prompt tokens (including any spec or grammar in context), output tokens, tokens-to-success, and wall time per task.
 
+#### Scenario: Fair edit protocol for the baseline
+- GIVEN the Migja configurations read a node summary and edit through node-level patches
+- WHEN the baseline configurations (C4, C5, C6) run
+- THEN they MUST get equivalent tooling: a repository map (file list with function and component signatures), reading single files on request, and search/replace edit blocks instead of whole-file rewrites
+- AND the same tooling MUST be used to generate the C5 training data.
+Rationale: without this, Migja wins on tooling (reading less, editing locally), which any language can have, and the experiment says nothing about the language.
+
+#### Scenario: Evaluation tasks are written by people
+- GIVEN the training data is produced by a procedural generator
+- WHEN the evaluation suite is assembled
+- THEN every evaluation task MUST be written by hand (by the project owner or reviewed by them), never produced by the training-data generator.
+
 #### Scenario: Preventing contamination
 - GIVEN the synthetic training datasets for C2/C3 and C5
 - WHEN the task suite is assembled

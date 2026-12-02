@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Expenses\" \"/expenses\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table expenses (id int pk auto) (description str) (amount float) (day date))\n\n(state expense_desc str \"\")\n\n(state expense_amount float 0.0)\n\n(fn add_expense () nil (uses db state ui)\n  (insert expenses (rec (description expense_desc) (amount expense_amount) (day (today))))\n  (set expense_desc \"\")\n  (msg \"Expense added\"))\n\n(view expenses\n  (col\n    (show nav)\n    (text \"Expenses\" title)\n    (row (input expense_desc) (number expense_amount) (button \"Add expense\" (on (add_expense))))\n    (grid (query expenses (order day desc)) (cols description amount day))\n    (text (str \"Total expenses: \" (match (first (query expenses (fields (t (sum amount))))) (nil 0.0) ((some r) r.t))) bold)))\n\n(route \"/expenses\" expenses)\n"
+ }
+]

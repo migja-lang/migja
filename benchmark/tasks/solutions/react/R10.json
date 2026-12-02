@@ -1,0 +1,7 @@
+[
+ {
+  "file": "server.py",
+  "old": "            name TEXT,",
+  "new": "            name TEXT UNIQUE,"
+ }
+]

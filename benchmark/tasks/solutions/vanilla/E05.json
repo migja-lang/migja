@@ -1,0 +1,12 @@
+[
+ {
+  "file": "server.py",
+  "old": "      <button onclick=\"checkout()\">Checkout</button>",
+  "new": "      <button onclick=\"clearCart()\">Clear cart</button>\n      <button onclick=\"checkout()\">Checkout</button>"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nfunction clearCart() {\n  CART = [];\n  renderCart();\n}\n\nfunction showMsg(text) {"
+ }
+]

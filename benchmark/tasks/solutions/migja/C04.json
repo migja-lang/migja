@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Top\" \"/top\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(view top\n  (col\n    (show nav)\n    (text \"Top\" title)\n    (grid\n      (map (query sale_items (group product) (fields (product product) (units (sum qty))) (order units desc) (limit 5))\n        (fn (r) (rec (name (match (first (query products (where (= id r.product)))) (nil \"\") ((some p) p.name))) (units r.units))))\n      (cols name units))))\n\n(route \"/top\" top)\n"
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Customers\" \"/customers\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(table customers (id int pk auto) (name str) (email str))\n\n(state customer_name str \"\")\n\n(state customer_email str \"\")\n\n(fn add_customer () nil (uses db state ui)\n  (if (= customer_email \"\")\n    (msg \"Email required\")\n    (do\n      (insert customers (rec (name customer_name) (email customer_email)))\n      (set customer_name \"\")\n      (set customer_email \"\")\n      (msg \"Customer added\"))))\n\n(view customers\n  (col\n    (show nav)\n    (text \"Customers\" title)\n    (row (input customer_name) (input customer_email) (button \"Add customer\" (on (add_customer))))\n    (grid (query customers (order name)) (cols name email))))\n\n(route \"/customers\" customers)\n"
+ }
+]

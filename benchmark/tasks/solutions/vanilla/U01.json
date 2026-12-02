@@ -1,0 +1,22 @@
+[
+ {
+  "file": "server.py",
+  "old": "                price   REAL\n            );\n            \"\"\"",
+  "new": "                price   REAL\n            );\n            CREATE TABLE IF NOT EXISTS app_state (\n                key   TEXT PRIMARY KEY,\n                value TEXT\n            );\n            \"\"\""
+ },
+ {
+  "file": "server.py",
+  "old": "@app.get(\"/\")\ndef page_inventory():\n    with connect() as con:\n        products = con.execute(\n            \"SELECT name, price, stock FROM products ORDER BY name\"\n        ).fetchall()\n    prod_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{fmt(p)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n    )\n    low_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n        if s < 5\n    )\n    body = f\"\"\"\n      <h1>Inventory</h1>{NAV}\n      <div id=\"msg\"></div>\n      <table id=\"products\"><thead><tr><th>name</th><th>price</th><th>stock</th></tr></thead>\n        <tbody>{prod_rows}</tbody></table>\n      <h2>Low stock</h2>\n      <table id=\"low\"><thead><tr><th>name</th><th>stock</th></tr></thead>\n        <tbody>{low_rows}</tbody></table>\n      <div>\n        <input placeholder=\"new_name\" type=\"text\">\n        <input placeholder=\"new_price\" type=\"number\">\n        <input placeholder=\"new_stock\" type=\"number\">\n        <button onclick=\"addProduct()\">Add</button>\n      </div>\n    \"\"\"\n    return shell(\"Inventory\", body)",
+  "new": "@app.get(\"/\")\ndef page_inventory():\n    with connect() as con:\n        products = con.execute(\n            \"SELECT name, price, stock FROM products ORDER BY name\"\n        ).fetchall()\n        st = con.execute(\"SELECT value FROM app_state WHERE key = 'partner'\").fetchone()\n    partner = st is not None and st[0] == \"1\"\n    if partner:\n        partner_btn = ('<button onclick=\"togglePartner()\" '\n                       'style=\"background-color: rgb(200, 0, 0); color: white\">cancelar sociedad</button>')\n    else:\n        partner_btn = '<button onclick=\"togglePartner()\">volverse socio</button>'\n    prod_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{fmt(p)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n    )\n    low_rows = \"\".join(\n        f\"<tr><td>{html.escape(n)}</td><td>{s}</td></tr>\"\n        for n, p, s in products\n        if s < 5\n    )\n    body = f\"\"\"\n      <h1>Inventory</h1>{NAV}\n      <div>{partner_btn}</div>\n      <div id=\"msg\"></div>\n      <table id=\"products\"><thead><tr><th>name</th><th>price</th><th>stock</th></tr></thead>\n        <tbody>{prod_rows}</tbody></table>\n      <h2>Low stock</h2>\n      <table id=\"low\"><thead><tr><th>name</th><th>stock</th></tr></thead>\n        <tbody>{low_rows}</tbody></table>\n      <div>\n        <input placeholder=\"new_name\" type=\"text\">\n        <input placeholder=\"new_price\" type=\"number\">\n        <input placeholder=\"new_stock\" type=\"number\">\n        <button onclick=\"addProduct()\">Add</button>\n      </div>\n    \"\"\"\n    return shell(\"Inventory\", body)"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "@app.post(\"/api/partner/toggle\")\ndef toggle_partner():\n    with connect() as con:\n        row = con.execute(\"SELECT value FROM app_state WHERE key = 'partner'\").fetchone()\n        new = \"0\" if (row and row[0] == \"1\") else \"1\"\n        con.execute(\n            \"INSERT INTO app_state (key, value) VALUES ('partner', ?) \"\n            \"ON CONFLICT(key) DO UPDATE SET value = excluded.value\",\n            (new,),\n        )\n        con.commit()\n    return {\"ok\": True}\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ },
+ {
+  "file": "static/app.js",
+  "old": "\"use strict\";\n\nfunction showMsg(text) {",
+  "new": "\"use strict\";\n\nasync function togglePartner() {\n  const r = await fetch(\"/api/partner/toggle\", { method: \"POST\" });\n  if (r.ok) window.location.reload();\n}\n\nfunction showMsg(text) {"
+ }
+]

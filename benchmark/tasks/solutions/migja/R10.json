@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(name str) (price float)",
+  "new": "(name str unique) (price float)"
+ }
+]

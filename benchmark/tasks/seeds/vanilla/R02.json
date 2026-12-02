@@ -1,0 +1,7 @@
+[
+  {
+    "file": "static/app.js",
+    "old": "  if (!p || qty > p.stock) {",
+    "new": "  if (!p) {"
+  }
+]

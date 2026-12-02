@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(insert sale_items (rec (sale sale) (product x.product) (qty x.qty) (price (* x.qty x.price))))",
+  "new": "(insert sale_items (rec (sale sale) (product x.product) (qty x.qty) (price x.price)))"
+ }
+]

@@ -1,0 +1,12 @@
+[
+ {
+  "file": "server.py",
+  "old": "<a href=\"/report\">Report</a></nav>",
+  "new": "<a href=\"/report\">Report</a> <a href=\"/out\">Out of stock</a></nav>"
+ },
+ {
+  "file": "server.py",
+  "old": "if __name__ == \"__main__\":\n    import uvicorn",
+  "new": "@app.get(\"/out\")\ndef page_out():\n    with connect() as con:\n        rows = con.execute(\n            \"SELECT name, price FROM products WHERE stock = 0 ORDER BY name\"\n        ).fetchall()\n    trs = \"\".join(f\"<tr><td>{html.escape(n)}</td><td>{fmt(p)}</td></tr>\" for n, p in rows)\n    body = f\"\"\"\n      <h1>Out of stock</h1>{NAV}\n      <table id=\"out\"><thead><tr><th>name</th><th>price</th></tr></thead>\n        <tbody>{trs}</tbody></table>\n    \"\"\"\n    return shell(\"Out of stock\", body)\n\n\nif __name__ == \"__main__\":\n    import uvicorn"
+ }
+]

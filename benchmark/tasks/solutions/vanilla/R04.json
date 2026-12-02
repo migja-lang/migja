@@ -1,0 +1,7 @@
+[
+  {
+    "file": "server.py",
+    "old": "        for n, p, s in products\n        if s <= 5\n    )",
+    "new": "        for n, p, s in products\n        if s < 5\n    )"
+  }
+]

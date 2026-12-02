@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "date": "2026-12-01T13:50:12",
+    "gpu": "NVIDIA GeForce RTX 4090, 24564 MiB",
+    "ollama_version": "0.40.18"
+  },
+  "rows": [
+    {
+      "model": "qwen3-coder:30b",
+      "num_ctx": 8192,
+      "error": "load failed: HTTP Error 500: Internal Server Error"
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 8192,
+      "load_s": 25.4,
+      "size_gb": 6.31,
+      "size_vram_gb": 6.31,
+      "fully_in_vram": true,
+      "ollama_context_length": 8192,
+      "gpu_used_mib": 8702,
+      "prompt_tokens": 4098,
+      "prompt_tok_s": 8743.3,
+      "output_tokens": 139,
+      "gen_tok_s": 141.4,
+      "gpu_used_mib_after": 8712
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 16384,
+      "load_s": 2.0,
+      "size_gb": 7.54,
+      "size_vram_gb": 7.54,
+      "fully_in_vram": true,
+      "ollama_context_length": 16384,
+      "gpu_used_mib": 9870,
+      "prompt_tokens": 8194,
+      "prompt_tok_s": 10276.9,
+      "output_tokens": 126,
+      "gen_tok_s": 130.4,
+      "gpu_used_mib_after": 9880
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 32768,
+      "load_s": 2.2,
+      "size_gb": 9.99,
+      "size_vram_gb": 9.99,
+      "fully_in_vram": true,
+      "ollama_context_length": 32768,
+      "gpu_used_mib": 12273,
+      "prompt_tokens": 16386,
+      "prompt_tok_s": 9349.6,
+      "output_tokens": 94,
+      "gen_tok_s": 111.6,
+      "gpu_used_mib_after": 12269
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 65536,
+      "load_s": 2.3,
+      "size_gb": 11.51,
+      "size_vram_gb": 11.51,
+      "fully_in_vram": true,
+      "ollama_context_length": 40960,
+      "gpu_used_mib": 13715,
+      "prompt_tokens": 20482,
+      "prompt_tok_s": 8712.9,
+      "output_tokens": 88,
+      "gen_tok_s": 104.2,
+      "gpu_used_mib_after": 13739
+    },
+    {
+      "model": "qwen3:8b",
+      "num_ctx": 131072,
+      "load_s": 2.2,
+      "size_gb": 11.51,
+      "size_vram_gb": 11.51,
+      "fully_in_vram": true,
+      "ollama_context_length": 40960,
+      "gpu_used_mib": 13715,
+      "prompt_tokens": 20482,
+      "prompt_tok_s": 8693.6,
+      "output_tokens": 88,
+      "gen_tok_s": 104.1,
+      "gpu_used_mib_after": 13738
+    }
+  ]
+}

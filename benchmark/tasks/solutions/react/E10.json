@@ -1,0 +1,17 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "          <tr>\n            <th>day</th>\n            <th>total</th>\n          </tr>",
+  "new": "          <tr>\n            <th>day</th>\n            <th>total</th>\n            <th>items</th>\n          </tr>"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {sales.map((s, i) => (\n            <tr key={i}>\n              <td>{s.day}</td>\n              <td>{s.total}</td>\n            </tr>\n          ))}",
+  "new": "          {sales.map((s, i) => (\n            <tr key={i}>\n              <td>{s.day}</td>\n              <td>{s.total}</td>\n              <td>{s.items}</td>\n            </tr>\n          ))}"
+ },
+ {
+  "file": "server.py",
+  "old": "    rows = con.execute(\"SELECT day, total FROM sales ORDER BY day DESC\").fetchall()",
+  "new": "    rows = con.execute(\n        \"SELECT day, total, (SELECT COALESCE(SUM(qty), 0) FROM sale_items WHERE sale = sales.id) AS items \"\n        \"FROM sales ORDER BY day DESC\"\n    ).fetchall()"
+ }
+]

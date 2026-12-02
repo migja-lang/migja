@@ -1,0 +1,7 @@
+[
+  {
+    "file": "static/app.js",
+    "old": "    renderCart();\n    showMsg(\"Sale saved\");",
+    "new": "    CART = [];\n    renderCart();\n    showMsg(\"Sale saved\");"
+  }
+]

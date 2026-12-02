@@ -1,0 +1,22 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "  const [products, setProducts] = useState([])\n  const [name, setName] = useState('')",
+  "new": "  const [products, setProducts] = useState([])\n  const [editSel, setEditSel] = useState('')\n  const [editPrice, setEditPrice] = useState('')\n  const [name, setName] = useState('')"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Product added')\n    load()\n  }",
+  "new": "    setMsg('Product added')\n    load()\n  }\n\n  const updatePrice = async () => {\n    await fetch('/api/update_price', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ product: Number(editSel), price: Number(editPrice) }),\n    })\n    load()\n  }"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <button onClick={add}>Add</button>\n      </div>",
+  "new": "        <button onClick={add}>Add</button>\n      </div>\n      <div>\n        <select value={editSel} onChange={(e) => setEditSel(e.target.value)}>\n          <option value=\"\"></option>\n          {products.map((p) => (\n            <option key={p.id} value={p.id}>{p.name}</option>\n          ))}\n        </select>\n        <input type=\"number\" placeholder=\"edit_price\" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} />\n        <button onClick={updatePrice}>Update price</button>\n      </div>"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.post(\"/api/update_price\")\nasync def update_price(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\"UPDATE products SET price = ? WHERE id = ?\", (float(data[\"price\"]), data[\"product\"]))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ }
+]

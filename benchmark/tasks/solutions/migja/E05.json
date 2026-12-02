@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(button \"Checkout\" (on (checkout)))",
+  "new": "(button \"Clear cart\" (on (clear_cart)))\n    (button \"Checkout\" (on (checkout)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(fn clear_cart () nil (uses state)\n  (set cart (list)))\n"
+ }
+]

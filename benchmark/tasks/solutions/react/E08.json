@@ -1,0 +1,17 @@
+[
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Product added')\n    load()\n  }",
+  "new": "    setMsg('Product added')\n    load()\n  }\n\n  const deleteEmpty = async () => {\n    await fetch('/api/delete_empty', { method: 'POST' })\n    load()\n  }"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "        <button onClick={add}>Add</button>\n      </div>",
+  "new": "        <button onClick={add}>Add</button>\n      </div>\n      <button onClick={deleteEmpty}>Delete empty</button>"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.post(\"/api/delete_empty\")\ndef delete_empty():\n    con = get_con()\n    con.execute(\"DELETE FROM products WHERE stock = 0\")\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ }
+]

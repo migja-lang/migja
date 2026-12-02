@@ -1,0 +1,27 @@
+[
+ {
+  "file": "server.py",
+  "old": "            stock INTEGER DEFAULT 0\n        );",
+  "new": "            stock INTEGER DEFAULT 0,\n            featured INTEGER DEFAULT 0\n        );"
+ },
+ {
+  "file": "server.py",
+  "old": "    rows = con.execute(\n        \"SELECT id, name, price, stock FROM products ORDER BY name\"\n    ).fetchall()",
+  "new": "    rows = con.execute(\n        \"SELECT id, name, price, stock, featured FROM products ORDER BY name\"\n    ).fetchall()"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "    setMsg('Product added')\n    load()\n  }",
+  "new": "    setMsg('Product added')\n    load()\n  }\n\n  const feature = async (id) => {\n    await fetch('/api/feature', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ id }),\n    })\n    load()\n  }"
+ },
+ {
+  "file": "src/App.jsx",
+  "old": "          {products.map((p) => (\n            <tr key={p.id}>\n              <td>{p.name}</td>\n              <td>{p.price}</td>\n              <td>{p.stock}</td>\n            </tr>\n          ))}",
+  "new": "          {products.map((p) => (\n            <tr key={p.id}>\n              <td>{p.name}</td>\n              <td>{p.price}</td>\n              <td>{p.stock}</td>\n              <td>\n                <button onClick={() => feature(p.id)}>destacar producto</button>\n                {p.featured ? ' 5%' : ''}\n              </td>\n            </tr>\n          ))}"
+ },
+ {
+  "file": "server.py",
+  "old": "# Serve built frontend assets.",
+  "new": "@app.post(\"/api/feature\")\nasync def feature_product(req: Request):\n    data = await req.json()\n    con = get_con()\n    con.execute(\"UPDATE products SET featured = 1 WHERE id = ?\", (data[\"id\"],))\n    con.commit()\n    con.close()\n    return {\"ok\": True}\n\n\n# Serve built frontend assets."
+ }
+]

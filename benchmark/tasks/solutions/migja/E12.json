@@ -1,0 +1,27 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(table sales (id int pk auto) (day date) (total float))",
+  "new": "(table sales (id int pk auto) (day date) (total float) (payment str (default \"cash\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(insert sales (rec (day (today)) (total (cart_total cart))))",
+  "new": "(insert sales (rec (day (today)) (total (cart_total cart)) (payment payment)))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(button \"Add to cart\" (on (add_to_cart))))\n    (grid cart (cols name qty price))",
+  "new": "(button \"Add to cart\" (on (add_to_cart))))\n    (select payment (list (rec (value \"cash\") (label \"cash\")) (rec (value \"card\") (label \"card\"))))\n    (grid cart (cols name qty price))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(grid (query sales (order day desc)) (cols day total))",
+  "new": "(grid (query sales (order day desc)) (cols day total payment))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(state payment str \"cash\")\n"
+ }
+]

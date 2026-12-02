@@ -11,6 +11,9 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# Unsloth compile cache
+unsloth_compiled_cache/
+
 # Rust
 target/
 
@@ -21,6 +24,13 @@ training/outputs/
 *.gguf
 *.bin
 *.pt
+
+# App runtime data created by `migja run`
+*.db
+*.migja.json.tmp
+
+# Downloaded tools (llama.cpp binaries)
+.tools/
 
 # Benchmark scratch (final reports in benchmark/results/ are committed)
 benchmark/runs/

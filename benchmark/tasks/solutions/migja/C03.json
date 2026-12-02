@@ -1,0 +1,12 @@
+[
+ {
+  "file": "app.migja",
+  "old": "(link \"Report\" \"/report\")))",
+  "new": "(link \"Report\" \"/report\") (link \"Daily\" \"/daily\")))"
+ },
+ {
+  "file": "app.migja",
+  "old": "(route \"/report\" report)",
+  "new": "(route \"/report\" report)\n\n(view daily\n  (col\n    (show nav)\n    (text \"Daily\" title)\n    (grid (query sales (group day) (fields (day day) (total (sum total)) (sales (count))) (order day desc)) (cols day total sales))))\n\n(route \"/daily\" daily)\n"
+ }
+]
