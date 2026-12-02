@@ -1,0 +1,37 @@
+[
+ {
+  "file": "app.py",
+  "old": "price REAL, stock INTEGER DEFAULT 0);",
+  "new": "price REAL, stock INTEGER DEFAULT 0, category INTEGER REFERENCES categories(id));\n    CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE);"
+ },
+ {
+  "file": "app.py",
+  "old": "A(\"Report\", href=\"/report\"))",
+  "new": "A(\"Report\", href=\"/report\"), \" \", A(\"Categories\", href=\"/categories\"))"
+ },
+ {
+  "file": "app.py",
+  "old": "products = c.execute(\"SELECT * FROM products ORDER BY name\").fetchall()",
+  "new": "products = c.execute(\"SELECT p.*, coalesce(k.name, '') AS category_name FROM products p \"\n                             \"LEFT JOIN categories k ON k.id = p.category ORDER BY p.name\").fetchall()\n        cats = c.execute(\"SELECT * FROM categories ORDER BY name\").fetchall()"
+ },
+ {
+  "file": "app.py",
+  "old": "H1(\"Inventory\"), grid(products, [\"name\", \"price\", \"stock\"]),",
+  "new": "H1(\"Inventory\"),\n        Table(Thead(Tr(Th(\"name\"), Th(\"price\"), Th(\"stock\"), Th(\"category\"))),\n              Tbody(*[Tr(Td(p[\"name\"]), Td(num(p[\"price\"])), Td(p[\"stock\"]), Td(p[\"category_name\"])) for p in products])),"
+ },
+ {
+  "file": "app.py",
+  "old": "Input(name=\"stock\", type=\"number\", placeholder=\"new_stock\"),",
+  "new": "Input(name=\"stock\", type=\"number\", placeholder=\"new_stock\"),\n             Select(Option(\"\", value=\"\"), *[Option(k[\"name\"], value=k[\"id\"]) for k in cats], name=\"category\"),"
+ },
+ {
+  "file": "app.py",
+  "old": "def post(name: str, price: float, stock: int):\n    try:\n        with db() as c:\n            c.execute(\"INSERT INTO products (name, price, stock) VALUES (?, ?, ?)\", (name, price, stock))",
+  "new": "def post(name: str, price: float, stock: int, category: str = \"\"):\n    try:\n        with db() as c:\n            c.execute(\"INSERT INTO products (name, price, stock, category) VALUES (?, ?, ?, ?)\",\n                      (name, price, stock, category or None))"
+ },
+ {
+  "file": "app.py",
+  "old": "if __name__ == \"__main__\":",
+  "new": "def categories():\n    with db() as c:\n        rows = c.execute(\"SELECT * FROM categories ORDER BY name\").fetchall()\n    return page(H1(\"Categories\"), grid(rows, [\"name\"]),\n                Form(Input(name=\"name\", placeholder=\"category_name\"), Button(\"Add category\"), **swap(hx_post=\"/categories\")))\n\n\n@rt(\"/categories\")\ndef get():\n    return categories()\n\n\n@rt(\"/categories\")\ndef post(name: str):\n    with db() as c:\n        c.execute(\"INSERT INTO categories (name) VALUES (?)\", (name,))\n    return categories()\n\n\nif __name__ == \"__main__\":"
+ }
+]

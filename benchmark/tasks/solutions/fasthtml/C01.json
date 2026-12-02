@@ -1,0 +1,17 @@
+[
+ {
+  "file": "app.py",
+  "old": "A(\"Report\", href=\"/report\"))",
+  "new": "A(\"Report\", href=\"/report\"), \" \", A(\"Suppliers\", href=\"/suppliers\"))"
+ },
+ {
+  "file": "app.py",
+  "old": "product INTEGER REFERENCES products(id), qty INTEGER, price REAL);",
+  "new": "product INTEGER REFERENCES products(id), qty INTEGER, price REAL);\n    CREATE TABLE IF NOT EXISTS suppliers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT);"
+ },
+ {
+  "file": "app.py",
+  "old": "if __name__ == \"__main__\":",
+  "new": "def suppliers():\n    with db() as c:\n        rows = c.execute(\"SELECT * FROM suppliers ORDER BY name\").fetchall()\n    return page(H1(\"Suppliers\"), grid(rows, [\"name\", \"phone\"]),\n                Form(Input(name=\"name\", placeholder=\"supplier_name\"), Input(name=\"phone\", placeholder=\"supplier_phone\"),\n                     Button(\"Add supplier\"), **swap(hx_post=\"/suppliers\")))\n\n\n@rt(\"/suppliers\")\ndef get():\n    return suppliers()\n\n\n@rt(\"/suppliers\")\ndef post(name: str, phone: str):\n    with db() as c:\n        c.execute(\"INSERT INTO suppliers (name, phone) VALUES (?, ?)\", (name, phone))\n    return suppliers()\n\n\nif __name__ == \"__main__\":"
+ }
+]

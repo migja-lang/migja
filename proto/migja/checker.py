@@ -80,8 +80,28 @@ class Checker:
         self.routes: dict[str, str] = {}
 
     # ---- reporting ------------------------------------------------------
-    def err(self, code, node_id, msg, path="", available=None, hint=""):
-        self.diags.append(Diagnostic(code, node_id, msg, path, sorted(available) if available else [], hint))
+    def err(self, code, node_id, msg, path="", available=None, hint="", fix=None):
+        self.diags.append(Diagnostic(code, node_id, msg, path, sorted(available) if available else [], hint, fix=fix))
+
+    @staticmethod
+    def best(name, options):
+        """The single clearly-best close match, or None when there is none or it is a near tie."""
+        m = difflib.get_close_matches(name, list(options), n=2)
+        if not m:
+            return None
+        if len(m) == 2:
+            r = [difflib.SequenceMatcher(None, name, c).ratio() for c in m]
+            if r[0] - r[1] < 0.1:
+                return None
+        return m[0]
+
+    def rename_fix(self, path, wrong, options, full=None, prefix=""):
+        """A rename repair plan when there is one close candidate. `full` is the whole symbol at
+        `path` when only part of it (a field after a dot) is wrong."""
+        b = self.best(wrong, options)
+        if not b:
+            return None
+        return {"kind": "rename", "path": path, "from": full or wrong, "to": (prefix + b) if full else b}
 
     def dep(self, node_id, target):
         lst = self.deps.setdefault(node_id, [])
@@ -205,6 +225,12 @@ class Checker:
                         pass
                     elif isinstance(m, list) and len(m) == 2 and m[0] == Sym("default"):
                         has_default = True
+                        lit = m[1]
+                        lt = ("bool" if isinstance(lit, bool) else "int" if isinstance(lit, int) else
+                              "float" if isinstance(lit, float) else "str" if isinstance(lit, str) else None)
+                        ok = lt == ctype or (ctype == "float" and lt == "int") or (ctype == "date" and lt == "str")
+                        if not ok:
+                            self.err("E_TYPE_MISMATCH", n.id, f"Default {dump(lit)} does not fit column '{cname}' of type {ctype}.", path)
                     elif isinstance(m, list) and len(m) == 2 and m[0] == Sym("ref") and isinstance(m[1], Sym):
                         if m[1].name not in {t.name for t in self.g.of("table")}:
                             self.err("E_DB_TABLE_NOT_FOUND", n.id, f"Column '{cname}' references unknown table '{m[1].name}'.",
@@ -357,16 +383,25 @@ class Checker:
                          hint="Initial values of state must be literals or pure expressions.")
             elif not ctx.in_view and "state" not in ctx.caps:
                 self.err("E_CAPABILITY_DENIED", ctx.node_id, f"Reading state '{name}' needs [state].", path,
-                         hint="Add state to (uses ...) or pass the value as a parameter.")
+                         hint="Add state to (uses ...) or pass the value as a parameter.",
+                         fix={"kind": "add_capability", "cap": "state"} if ctx.node_id.startswith("fn:") else None)
             self.dep(ctx.node_id, f"state:{name}")
             return self.states[name]
+        full = whole if (whole := getattr(ctx, "_sym", None)) and whole != name else None
+        rest = full[len(name):] if full else ""
         if ctx.columns is not None and ctx.table:
             hint = self.suggest(name, ctx.columns) or self.suggest(name, set(ctx.env) | set(self.states))
+            fix = self.rename_fix(path, name, ctx.columns)
+            if fix and full:
+                fix.update({"from": full, "to": fix["to"] + rest})
             self.err("E_DB_COL_NOT_FOUND", ctx.node_id, f"Column '{name}' does not exist in table '{ctx.table}'.", path,
-                     ctx.columns, f"{hint} Or add the column with a patch on table:{ctx.table}.".strip())
+                     ctx.columns, f"{hint} Or add the column with a patch on table:{ctx.table}.".strip(), fix=fix)
             return ANY
         visible = set(ctx.env) | set(self.states) | set(ctx.columns or {})
-        self.err("E_UNKNOWN_NAME", ctx.node_id, f"Name '{name}' is not defined.", path, visible, self.suggest(name, visible))
+        fix = self.rename_fix(path, name, visible)
+        if fix and full:
+            fix.update({"from": full, "to": fix["to"] + rest})
+        self.err("E_UNKNOWN_NAME", ctx.node_id, f"Name '{name}' is not defined.", path, visible, self.suggest(name, visible), fix=fix)
         return ANY
 
     def expr(self, e, ctx: Ctx, path: str):
@@ -383,15 +418,24 @@ class Checker:
             if n == "nil":
                 return ("opt", ANY)
             parts = n.split(".")
-            t = self.resolve(parts[0], ctx, path)
-            for fld in parts[1:]:
+            ctx._sym = n
+            try:
+                t = self.resolve(parts[0], ctx, path)
+            finally:
+                ctx._sym = None
+            for k, fld in enumerate(parts[1:], 1):
                 fields = self.fields_of(t)
                 if fields is None:
                     if t != ANY:
                         self.err("E_TYPE_MISMATCH", ctx.node_id, f"'{n}': {fmt(t)} has no fields.", path)
                     return ANY
                 if fld not in fields:
-                    self.err("E_UNKNOWN_FIELD", ctx.node_id, f"{fmt(t)} has no field '{fld}'.", path, fields, self.suggest(fld, fields))
+                    prefix = ".".join(parts[:k]) + "."
+                    fix = self.rename_fix(path, fld, fields, full=n, prefix=prefix)
+                    if fix and k + 1 < len(parts):
+                        fix["to"] += "." + ".".join(parts[k + 1:])
+                    self.err("E_UNKNOWN_FIELD", ctx.node_id, f"{fmt(t)} has no field '{fld}'.", path, fields,
+                             self.suggest(fld, fields), fix=fix)
                     return ANY
                 t = fields[fld]
             return t
@@ -422,7 +466,8 @@ class Checker:
         if h in self.fns:
             return self.call(h, args, ctx, path)
         names = set(self.fns) | BUILTINS | SPECIAL
-        self.err("E_UNKNOWN_FN", ctx.node_id, f"'{h}' is not a function or form.", path, names, self.suggest(h, names))
+        self.err("E_UNKNOWN_FN", ctx.node_id, f"'{h}' is not a function or form.", path, names, self.suggest(h, names),
+                 fix=self.rename_fix(path + "[0]", h, names))
         for i, a in enumerate(args):
             self.expr(a, ctx, f"{path}[{i + 1}]")
         return ANY
@@ -436,7 +481,9 @@ class Checker:
         where = "a view" if ctx.in_view else ctx.node_id
         hint = (f"Move this into a fn with (uses {cap_name}) and call it from (on ...)." if ctx.in_view
                 else f"Add {cap_name} to the (uses ...) of {ctx.node_id}.")
-        self.err("E_CAPABILITY_DENIED", ctx.node_id, f"{what} needs [{cap_name}], which {where} does not declare.", path, hint=hint)
+        fix = None if ctx.in_view or not ctx.node_id.startswith("fn:") else {"kind": "add_capability", "cap": cap_name}
+        self.err("E_CAPABILITY_DENIED", ctx.node_id, f"{what} needs [{cap_name}], which {where} does not declare.", path,
+                 hint=hint, fix=fix)
 
     def arity(self, e, n, ctx, path, shape):
         if len(e) - 1 != n:
@@ -464,7 +511,8 @@ class Checker:
             missing = caps - ctx.caps
             if missing:
                 self.err("E_CAPABILITY_DENIED", ctx.node_id, f"Calling '{name}' needs {sorted(missing)}, which {ctx.node_id} lacks.",
-                         path, hint=f"Add {' '.join(sorted(missing))} to the (uses ...) of {ctx.node_id}.")
+                         path, hint=f"Add {' '.join(sorted(missing))} to the (uses ...) of {ctx.node_id}.",
+                         fix={"kind": "add_capability", "cap": " ".join(sorted(missing))} if ctx.node_id.startswith("fn:") else None)
         return ret
 
     def op(self, h, args, ctx, path):
@@ -493,6 +541,9 @@ class Checker:
             for i, t in enumerate(ts):
                 if t not in ("int", "float", "str", "date", ANY):
                     self.err("E_TYPE_MISMATCH", ctx.node_id, f"'{h}' needs numbers, strings or dates, got {fmt(t)}.", f"{path}[{i + 1}]")
+            kinds = {"num" if t in ("int", "float") else t for t in ts if t != ANY}
+            if len(kinds) > 1:
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"'{h}' compares different types: {', '.join(fmt(t) for t in ts)}.", path)
             return "bool"
         for i, t in enumerate(ts):
             if t not in ("int", "float", ANY):
@@ -736,8 +787,10 @@ class Checker:
     def check_col(self, table, form, ctx, path):
         name = form.name if isinstance(form, Sym) else None
         if name not in self.tables[table]:
+            fix = self.rename_fix(path, name, self.tables[table]) if name else None
             self.err("E_DB_COL_NOT_FOUND", ctx.node_id, f"Column '{dump(form)}' does not exist in table '{table}'.", path,
-                     self.tables[table], f"{self.suggest(str(name), self.tables[table])} Or add the column with a patch on table:{table}.".strip())
+                     self.tables[table], f"{self.suggest(str(name), self.tables[table])} Or add the column with a patch on table:{table}.".strip(),
+                     fix=fix)
             return False
         return True
 
@@ -759,12 +812,22 @@ class Checker:
             return ("list", ANY)
         result = ("rec", table)
         output_cols = dict(self.tables[table])
-        for i, clause in enumerate(e[2:]):
+        # The runtime applies clauses as where -> group/fields -> order -> limit, whatever the
+        # written order, so check them in that order too. Only where may repeat.
+        rank = {"where": 0, "group": 1, "fields": 2, "order": 3, "limit": 4}
+        seen: set = set()
+        indexed = list(enumerate(e[2:]))
+        indexed.sort(key=lambda ic: rank.get(ic[1][0].name, 5) if isinstance(ic[1], list) and ic[1] and isinstance(ic[1][0], Sym) else 5)
+        for i, clause in indexed:
             cp = f"{path}[{i + 2}]"
             if not (isinstance(clause, list) and clause and isinstance(clause[0], Sym)):
                 self.err("E_BAD_FORM", ctx.node_id, f"Unknown query clause {dump(clause)}.", cp, ["where", "order", "limit", "group", "fields"])
                 continue
             k = clause[0].name
+            if k in seen and k != "where":
+                self.err("E_BAD_FORM", ctx.node_id, f"A query can have only one ({k} ...) clause.", cp)
+                continue
+            seen.add(k)
             if k == "where":
                 self.where(clause, table, ctx, cp)
             elif k == "order":
@@ -850,6 +913,10 @@ class Checker:
         self.need("ui", ctx, path, "go")
         if self.arity(e, 1, ctx, path, "(go PATH)"):
             self.expr(e[1], ctx, path + "[1]")
+            if isinstance(e[1], str):
+                paths = {n.name for n in self.g.of("route")}
+                if e[1] not in paths:
+                    self.err("E_UNKNOWN_ROUTE", ctx.node_id, f"No route for '{e[1]}'.", path + "[1]", paths, self.suggest(e[1], paths))
         return "nil"
 
     def f_msg(self, e, ctx, path):
@@ -861,7 +928,9 @@ class Checker:
     def f_fetch(self, e, ctx, path):
         self.need("http", ctx, path, "fetch")
         if self.arity(e, 1, ctx, path, "(fetch URL)"):
-            self.expr(e[1], ctx, path + "[1]")
+            t = self.expr(e[1], ctx, path + "[1]")
+            if not self.compatible("str", t):
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"fetch expects a str URL, got {fmt(t)}.", path + "[1]")
         return "str"
 
     # ---- UI ------------------------------------------------------------------------
@@ -956,7 +1025,7 @@ class Checker:
                 name = c.name if isinstance(c, Sym) else dump(c)
                 if fields is not None and name not in fields:
                     self.err("E_UNKNOWN_FIELD", ctx.node_id, f"grid rows have no field '{name}'.", f"{path}[2][{i + 1}]", fields,
-                             self.suggest(name, fields))
+                             self.suggest(name, fields), fix=self.rename_fix(f"{path}[2][{i + 1}]", name, fields))
             for j, act in enumerate(a[2:]):
                 ap = f"{path}[{j + 3}]"
                 f = act[2] if isinstance(act, list) and len(act) == 3 else None

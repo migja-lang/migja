@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.py",
+  "old": "            c.execute(\"UPDATE products SET stock = stock - ? WHERE id = ?\", (l[\"qty\"], l[\"product\"]))\n",
+  "new": ""
+ }
+]

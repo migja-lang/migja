@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.py",
+  "old": "c.execute(\"INSERT INTO sale_items (sale, product, qty, price) VALUES (?, ?, ?, ?)\", (sale, l[\"product\"], l[\"qty\"], l[\"price\"]))\n",
+  "new": "c.execute(\"INSERT INTO sale_items (sale, product, qty, price) VALUES (?, ?, ?, ?)\", (sale, l[\"product\"], l[\"qty\"], l[\"price\"]))\n            c.execute(\"UPDATE products SET stock = stock - ? WHERE id = ?\", (l[\"qty\"], l[\"product\"]))\n"
+ }
+]

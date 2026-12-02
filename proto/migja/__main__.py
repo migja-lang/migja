@@ -20,7 +20,7 @@ import sys
 
 from .checker import check
 from .diagnostics import write_log
-from .graph import Graph, apply_patch
+from .graph import Graph, Session, apply_patch, repair_patch
 
 
 def log_path_for(graph_path: pathlib.Path) -> pathlib.Path:
@@ -58,10 +58,13 @@ def main(argv=None) -> int:
     p = sub.add_parser("nodes")
     p.add_argument("graph")
     p.add_argument("ids", nargs="+")
+    p.add_argument("--session", help="record what was read here, for automatic versions")
     p = sub.add_parser("patch")
     p.add_argument("graph")
     p.add_argument("patch")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--session", help="automatic versions from what this session read")
+    p.add_argument("--fix", action="store_true", help="apply typed repair plans if the patch is rejected")
     p = sub.add_parser("run")
     p.add_argument("graph")
     p.add_argument("--port", type=int, default=8765)
@@ -94,16 +97,41 @@ def main(argv=None) -> int:
     if args.cmd == "export":
         print(g.to_source(), end="")
         return 0
+    session = None
+    if getattr(args, "session", None):
+        sp = pathlib.Path(args.session)
+        session = Session(json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {})
+
+    def save_session():
+        if session is not None:
+            pathlib.Path(args.session).write_text(json.dumps(session.reads, indent=1), encoding="utf-8")
+
     if args.cmd == "nodes":
-        text, diags = g.show(args.ids)
+        text, diags = session.show(g, args.ids) if session else g.show(args.ids)
+        save_session()
         if text:
             print(text)
         return report(diags, False, log) if diags else 0
     if args.cmd == "patch":
         text = sys.stdin.read() if args.patch == "-" else pathlib.Path(args.patch).read_text(encoding="utf-8")
-        new, diags, changed = apply_patch(g, text, check)
+        reads = session.reads if session else None
+        new, diags, changed = apply_patch(g, text, check, reads)
+        if diags and args.fix:
+            fixed, _ = repair_patch(g, text, check, reads)
+            if fixed:
+                new2, diags2, changed2 = apply_patch(g, fixed, check, reads)
+                if new2 is not None:
+                    print("applied repair plans: " + ", ".join(sorted({d.code for d in diags if d.fix})), file=sys.stderr)
+                    new, diags, changed = new2, [], changed2
         if diags:
             return report(diags, args.json, log)
+        if session:
+            for i in changed:
+                if i in new.nodes:
+                    session.reads[i] = new.nodes[i].ver
+                else:
+                    session.reads.pop(i, None)
+            save_session()
         _, deps = check(new)
         new.save(graph_path, deps)
         vers = {i: new.nodes[i].ver for i in changed if i in new.nodes}

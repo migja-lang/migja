@@ -25,6 +25,9 @@ training/outputs/
 *.bin
 *.pt
 
+# FastHTML session key
+.sesskey
+
 # App runtime data created by `migja run`
 *.db
 *.migja.json.tmp

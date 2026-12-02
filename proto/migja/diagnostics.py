@@ -34,6 +34,7 @@ CODES = {
     "E_NODE_EXISTS": "A patch adds a node that already exists.",
     "E_NODE_NOT_FOUND": "A patch changes a node that does not exist.",
     "E_STALE_VER": "A patch was written against an old version of a node.",
+    "E_NOT_READ": "A patch replaces a node the agent has not read in this session.",
     "E_BAD_PATCH": "A patch is not well-formed.",
     "E_VIEW_CYCLE": "Views include each other in a loop.",
     "E_RUNTIME": "An error happened while running the app.",
@@ -50,6 +51,10 @@ class Diagnostic:
     available: list = field(default_factory=list)
     repair_hint: str = ""
     phase: str = "check"
+    # Typed repair plan: a fix the tool can apply without the model rewriting the node.
+    #   {"kind": "rename", "path": P, "from": A, "to": B}   replace symbol A at path P with B
+    #   {"kind": "add_capability", "cap": C}                 add C to the (uses ...) of the fn node
+    fix: dict | None = None
 
     def to_dict(self) -> dict:
         d = {
@@ -64,6 +69,8 @@ class Diagnostic:
             d["available"] = self.available
         if self.repair_hint:
             d["repair_hint"] = self.repair_hint
+        if self.fix:
+            d["fix"] = self.fix
         return d
 
     def short(self) -> str:

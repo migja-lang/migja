@@ -1,0 +1,7 @@
+[
+ {
+  "file": "app.py",
+  "old": "    if qty > p[\"stock\"]:\n        return sales(session, \"Not enough stock\")\n    session[\"cart\"] = session.get(\"cart\", []) + [dict(product=p[\"id\"], name=p[\"name\"], qty=qty, price=p[\"price\"])]",
+  "new": "    cart = session.get(\"cart\", [])\n    line = next((l for l in cart if l[\"product\"] == p[\"id\"]), None)\n    if qty + (line[\"qty\"] if line else 0) > p[\"stock\"]:\n        return sales(session, \"Not enough stock\")\n    if line:\n        line[\"qty\"] += qty\n    else:\n        cart.append(dict(product=p[\"id\"], name=p[\"name\"], qty=qty, price=p[\"price\"]))\n    session[\"cart\"] = cart"
+ }
+]

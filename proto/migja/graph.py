@@ -159,8 +159,13 @@ def _ver(op: list) -> int | None:
     return None
 
 
-def apply_patch(graph: Graph, text: str, check) -> tuple[Graph | None, list[Diagnostic], list[str]]:
+def apply_patch(graph: Graph, text: str, check, reads: dict | None = None) -> tuple[Graph | None, list[Diagnostic], list[str]]:
     """Apply a patch atomically. `check(graph)` returns (diagnostics, deps).
+
+    `reads` turns on automatic versions: it maps node IDs to the version the agent last read
+    (see Session). Then `(put NODE)` replaces an existing node when the agent read it at its
+    current version, and `(drop ID)` needs no version either. An explicit (ver N) still works.
+    Without `reads`, versions are required as before.
 
     Returns (new_graph, [], changed_ids) on success or (None, diagnostics, []) on failure.
     """
@@ -174,6 +179,25 @@ def apply_patch(graph: Graph, text: str, check) -> tuple[Graph | None, list[Diag
             repair_hint="Write (patch (put NODE) (put NODE (ver N)) (drop ID (ver N))).", phase="patch",
         )], []
     new, diags, changed = graph.copy(), [], []
+    put_list = [node_from_form(op[1])[0].id for op in forms[0][1:]
+                if isinstance(op, list) and len(op) > 1 and op[0] == Sym("put") and node_from_form(op[1])[0]]
+    put_ids = set(put_list)
+    for dup in sorted({x for x in put_list if put_list.count(x) > 1}):
+        diags.append(Diagnostic(
+            "E_BAD_PATCH", dup, f"The patch writes '{dup}' more than once.", "",
+            repair_hint=f"Write {dup} once, with all its changes in a single (put ...).", phase="patch",
+        ))
+    for i, op in enumerate(forms[0][1:]):
+        if isinstance(op, list) and len(op) > 1 and op[0] == Sym("drop"):
+            tid = op[1].name if isinstance(op[1], Sym) else op[1]
+            if tid in put_ids:
+                diags.append(Diagnostic(
+                    "E_BAD_PATCH", str(tid), f"The patch both writes and drops '{tid}'.", f"op[{i}]",
+                    repair_hint=f"(put NODE) already replaces it: remove (drop {tid}).", phase="patch",
+                    fix={"kind": "remove_op", "op": i},
+                ))
+    if diags:
+        return None, diags, []
     for i, op in enumerate(forms[0][1:]):
         path = f"op[{i}]"
         if not isinstance(op, list) or not op or op[0] not in (Sym("put"), Sym("drop")):
@@ -190,6 +214,14 @@ def apply_patch(graph: Graph, text: str, check) -> tuple[Graph | None, list[Diag
                 diags.append(d)
                 continue
             old = new.nodes.get(n.id)
+            if ver is None and old is not None and reads is not None:
+                if n.id not in reads:
+                    diags.append(Diagnostic(
+                        "E_NOT_READ", n.id, f"'{n.id}' exists and was not read in this session.", path,
+                        repair_hint=f"Query {n.id} first, then rewrite it from what you read.", phase="patch",
+                    ))
+                    continue
+                ver = reads[n.id]
             if ver is None:
                 if old is not None:
                     diags.append(Diagnostic(
@@ -224,11 +256,19 @@ def apply_patch(graph: Graph, text: str, check) -> tuple[Graph | None, list[Diag
                     available=sorted(new.nodes), phase="patch",
                 ))
                 continue
+            if ver is None and reads is not None:
+                if old.id not in reads:
+                    diags.append(Diagnostic(
+                        "E_NOT_READ", old.id, f"'{old.id}' was not read in this session.", path,
+                        repair_hint=f"Query {old.id} before dropping it.", phase="patch",
+                    ))
+                    continue
+                ver = reads[old.id]
             if ver != old.ver:
-                diags.append(Diagnostic(
-                    "E_STALE_VER", old.id, f"Drop needs (ver {old.ver}).", path,
-                    repair_hint=f"Write (drop {old.id} (ver {old.ver})).", phase="patch",
-                ))
+                hint = (f"Re-query {old.id}: it changed since you read it." if reads is not None
+                        else f"Write (drop {old.id} (ver {old.ver})).")
+                diags.append(Diagnostic("E_STALE_VER", old.id, f"Drop targets v{ver} but '{old.id}' is at v{old.ver}.", path,
+                                        repair_hint=hint, phase="patch"))
                 continue
             del new.nodes[old.id]
             changed.append(old.id)
@@ -240,3 +280,115 @@ def apply_patch(graph: Graph, text: str, check) -> tuple[Graph | None, list[Diag
             d.phase = "patch"
         return None, check_diags, []
     return new, [], changed
+
+
+class Session:
+    """What one agent has read, so it never has to write versions itself.
+
+    `show` records the version of every node it returns; a successful patch records the new
+    versions of the nodes it wrote (the agent knows their content). Stale-edit protection is
+    unchanged: a node someone else changed after the read is rejected with E_STALE_VER.
+    """
+
+    def __init__(self, reads: dict | None = None):
+        self.reads: dict[str, int] = dict(reads or {})
+
+    def show(self, graph: Graph, ids: list[str]):
+        text, diags = graph.show(ids)
+        for i in ids:
+            if i in graph.nodes:
+                self.reads[i] = graph.nodes[i].ver
+        return text, diags
+
+    def patch(self, graph: Graph, text: str, check):
+        new, diags, changed = apply_patch(graph, text, check, self.reads)
+        if new is not None:
+            for i in changed:
+                if i in new.nodes:
+                    self.reads[i] = new.nodes[i].ver
+                else:
+                    self.reads.pop(i, None)
+        return new, diags, changed
+
+
+# ---- typed repair plans -----------------------------------------------------
+def _at(form, path: str):
+    """Return (parent list, index) for a path like "[5][1][2]" inside a node form."""
+    idx = [int(x) for x in re.findall(r"\[(\d+)\]", path)]
+    if not idx:
+        return None, None
+    cur = form
+    for i in idx[:-1]:
+        if not isinstance(cur, list) or i >= len(cur):
+            return None, None
+        cur = cur[i]
+    if not isinstance(cur, list) or idx[-1] >= len(cur):
+        return None, None
+    return cur, idx[-1]
+
+
+def _copy(form):
+    return [_copy(x) for x in form] if isinstance(form, list) else form
+
+
+def _apply_fixes(graph: Graph, diags: list[Diagnostic]):
+    """Apply typed repair plans to copies of the graph's nodes.
+    Returns ({node_id: fixed form}, unfixed diagnostics)."""
+    nodes: dict[str, list] = {}
+    rest = []
+    for d in diags:
+        n = graph.nodes.get(d.node_id)
+        if not d.fix or n is None:
+            rest.append(d)
+            continue
+        form = nodes.setdefault(n.id, _copy(n.form))
+        f = d.fix
+        if f["kind"] == "rename":
+            parent, i = _at(form, f["path"])
+            if parent is not None and parent[i] == Sym(f["from"]):
+                parent[i] = Sym(f["to"])
+                continue
+        # add_capability is reported as a plan but never applied automatically: granting an
+        # effect is a decision (the capability system exists to make it explicit), not a typo.
+        rest.append(d)
+    return {i: f for i, f in nodes.items() if f != graph.nodes[i].form}, rest
+
+
+def repair_patch(graph: Graph, text: str, check, reads: dict | None = None):
+    """Apply the typed repair plans of a rejected patch and return a corrected patch.
+
+    The fixes land on the nodes the patch writes, or, when the patch broke a node it did not
+    touch (for example a caller of a changed function), on that node with its stored version.
+    Returns (corrected patch text or None, diagnostics no plan could fix). The corrected patch
+    still goes through apply_patch and the checker like any other.
+    """
+    candidate, structural, _ = apply_patch(graph, text, lambda g: ([], {}), reads)
+    if candidate is None:
+        drop = {d.fix["op"] for d in structural if d.fix and d.fix.get("kind") == "remove_op"}
+        if not drop or len(drop) != len(structural):
+            return None, structural
+        form = parse_all(text)[0]
+        text = dump([form[0]] + [op for i, op in enumerate(form[1:]) if i not in drop])
+        candidate, structural, _ = apply_patch(graph, text, lambda g: ([], {}), reads)
+        if candidate is None:
+            return None, structural
+        diags, _ = check(candidate)
+        if not diags:
+            return text, []
+    diags, _ = check(candidate)
+    fixed, rest = _apply_fixes(candidate, diags)
+    if not fixed:
+        return None, rest
+    form = parse_all(text)[0]
+    ops, seen = [], set()
+    for op in form[1:]:
+        if op[0] == Sym("put"):
+            n, _ = node_from_form(op[1])
+            if n and n.id in fixed:
+                op = [op[0], fixed[n.id]] + op[2:]
+                seen.add(n.id)
+        ops.append(op)
+    for i, f in fixed.items():
+        if i not in seen:
+            ops.append([Sym("put"), f, [Sym("ver"), graph.nodes[i].ver]])
+    return dump([Sym("patch")] + ops), rest

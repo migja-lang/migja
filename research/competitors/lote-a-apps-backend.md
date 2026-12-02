@@ -6,8 +6,6 @@
 
 > Nota de datos: las cifras de estrellas/madurez provienen de lo que publica el catálogo *en el momento de su cataloguing*. No pude re-verificarlas en vivo contra la API de GitHub (límite de tasa 403 sin autenticación). Donde el catálogo no publica estrellas, se marca "no publicado". Nada se infiere ni se inventa: lo no publicado se rotula como tal.
 >
-> Recordatorio de entorno: en esta sesión los servidores MCP `power-terraform-terraform` y `power-postman-postman` no arrancaron, y `power-supabase-hosted-supabase` quedó a la espera de autorización. No afectan esta investigación (hecha con web).
-
 ---
 
 ## Tabla resumen

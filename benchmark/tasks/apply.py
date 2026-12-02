@@ -20,9 +20,10 @@ BASES = {
     "migja": ROOT / "benchmark" / "apps" / "migja-hand",
     "vanilla": ROOT / "benchmark" / "apps" / "vanilla",
     "react": ROOT / "benchmark" / "apps" / "react",
+    "fasthtml": ROOT / "benchmark" / "apps" / "fasthtml",
 }
 TASKS_DIR = pathlib.Path(__file__).parent
-SKIP = {"node_modules", "dist", "__pycache__", ".vite"}
+SKIP = {"node_modules", "dist", "__pycache__", ".vite", ".sesskey"}
 
 
 class EditError(ValueError):

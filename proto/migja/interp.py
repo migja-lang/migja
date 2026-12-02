@@ -98,6 +98,7 @@ class Runtime:
         self.g = graph
         self.db = sqlite3.connect(str(db_path), check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys = ON")
         self.tables = {}
         for n in graph.of("table"):
             self.tables[n.name] = {c[0].name: (c[1].name, c[2:]) for c in n.form[2:]}
@@ -133,7 +134,9 @@ class Runtime:
             existing = {r["name"] for r in self.db.execute(f"PRAGMA table_info({q(name)})")}
             for c, (t, mods) in cols.items():
                 if c not in existing:
-                    self.db.execute(f"ALTER TABLE {q(name)} ADD COLUMN {q(c)} {SQL_TYPES[t]}")
+                    default = next((f" DEFAULT {sql_literal(m[1])}" for m in mods
+                                    if isinstance(m, list) and m[0] == Sym("default")), "")
+                    self.db.execute(f"ALTER TABLE {q(name)} ADD COLUMN {q(c)} {SQL_TYPES[t]}{default}")
 
     def rows(self, table):
         cols = self.tables[table]
@@ -370,7 +373,10 @@ class Runtime:
 
     def e_fetch(self, a, env):
         import urllib.request
-        with urllib.request.urlopen(self.eval(a[0], env), timeout=10) as r:
+        url = str(self.eval(a[0], env))
+        if not url.lower().startswith(("http://", "https://")):
+            raise MigjaRuntimeError("E_RUNTIME", self.node_id, f"fetch only allows http(s) URLs, got '{url[:60]}'.")
+        with urllib.request.urlopen(url, timeout=10) as r:
             return r.read().decode("utf-8", "replace")
 
     # ---- database forms --------------------------------------------------------------
@@ -378,8 +384,9 @@ class Runtime:
         table = a[0].name
         rows = self.rows(table)
         clauses = {c[0].name: c for c in a[1:]}
-        if "where" in clauses:
-            rows = [r for r in rows if self.eval(clauses["where"][1], {**env, **r})]
+        for c in a[1:]:  # several (where ...) clauses all apply (AND)
+            if c[0].name == "where":
+                rows = [r for r in rows if self.eval(c[1], {**env, **r})]
         if "group" in clauses or "fields" in clauses:
             keys = [c.name for c in clauses["group"][1:]] if "group" in clauses else None
             if keys is not None:
