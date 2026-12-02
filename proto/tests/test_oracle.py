@@ -137,6 +137,16 @@ class CheckRejects(unittest.TestCase):
         d = self.reject('(patch (put (view product_form (row (button "Del" (on (delete_zero_stock))))) (ver 1)))', "E_UNKNOWN_FN")
         self.assertIn("(put (fn delete_zero_stock", d[0].repair_hint)
 
+    def test_bugs_found_in_second_review(self):
+        self.reject("(patch (put (view report (col (grid (query sales (order id) (order day)) (cols day total)))) (ver 1)))", "E_BAD_FORM")
+        self.reject("(patch (put (fn f () str (uses http) (fetch 123))))", "E_TYPE_MISMATCH")
+        # order written before fields is checked against the fields' output, as the runtime runs it
+        self.reject("(patch (put (view report (col (grid (query sales (order total) (fields (d day))) (cols d)))) (ver 1)))",
+                    "E_DB_COL_NOT_FOUND")
+        g = load()
+        ok, d, _ = patched(g, "(patch (put (view report (col (grid (query sales (order d desc) (fields (d day))) (cols d)))) (ver 1)))")
+        self.assertEqual(d, [], [x.short() for x in d])
+
     def test_bugs_found_in_external_review(self):
         self.reject('(patch (put (fn f () bool pure (< "abc" 5))))', "E_TYPE_MISMATCH")
         self.reject('(patch (put (table t (id int pk) (n int (default "x")))))', "E_TYPE_MISMATCH")

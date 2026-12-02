@@ -1,0 +1,5 @@
+{
+  "note": "Compact-Python control: FastHTML (server-rendered, htmx) + sqlite3. htmx is loaded from a CDN by FastHTML.",
+  "start": ["{python}", "app.py"],
+  "env": {"PORT": "{port}", "DB_PATH": "{db}"}
+}

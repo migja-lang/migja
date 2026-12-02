@@ -812,12 +812,22 @@ class Checker:
             return ("list", ANY)
         result = ("rec", table)
         output_cols = dict(self.tables[table])
-        for i, clause in enumerate(e[2:]):
+        # The runtime applies clauses as where -> group/fields -> order -> limit, whatever the
+        # written order, so check them in that order too. Only where may repeat.
+        rank = {"where": 0, "group": 1, "fields": 2, "order": 3, "limit": 4}
+        seen: set = set()
+        indexed = list(enumerate(e[2:]))
+        indexed.sort(key=lambda ic: rank.get(ic[1][0].name, 5) if isinstance(ic[1], list) and ic[1] and isinstance(ic[1][0], Sym) else 5)
+        for i, clause in indexed:
             cp = f"{path}[{i + 2}]"
             if not (isinstance(clause, list) and clause and isinstance(clause[0], Sym)):
                 self.err("E_BAD_FORM", ctx.node_id, f"Unknown query clause {dump(clause)}.", cp, ["where", "order", "limit", "group", "fields"])
                 continue
             k = clause[0].name
+            if k in seen and k != "where":
+                self.err("E_BAD_FORM", ctx.node_id, f"A query can have only one ({k} ...) clause.", cp)
+                continue
+            seen.add(k)
             if k == "where":
                 self.where(clause, table, ctx, cp)
             elif k == "order":
@@ -918,7 +928,9 @@ class Checker:
     def f_fetch(self, e, ctx, path):
         self.need("http", ctx, path, "fetch")
         if self.arity(e, 1, ctx, path, "(fetch URL)"):
-            self.expr(e[1], ctx, path + "[1]")
+            t = self.expr(e[1], ctx, path + "[1]")
+            if not self.compatible("str", t):
+                self.err("E_TYPE_MISMATCH", ctx.node_id, f"fetch expects a str URL, got {fmt(t)}.", path + "[1]")
         return "str"
 
     # ---- UI ------------------------------------------------------------------------

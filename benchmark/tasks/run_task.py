@@ -84,7 +84,7 @@ def run_one(stack, tid, with_solution, edits_path, browser, keep=False, unseeded
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stack", required=True, choices=["migja", "vanilla", "react"])
+    ap.add_argument("--stack", required=True, choices=["migja", "vanilla", "react", "fasthtml"])
     ap.add_argument("--task", action="append")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--solution", action="store_true", help="apply the reference solution")

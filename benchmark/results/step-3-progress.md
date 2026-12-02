@@ -28,8 +28,10 @@ Same 5 requests and prompt as in step 1 (`preview-constrained-v2.md`), with sess
 
 | | Step 1 | Now |
 | :--- | :---: | :---: |
-| Spec only, passes check | 0/5 | **1/5** |
-| Spec + GBNF, passes check | 0/5 | **1/5** (after a repair plan) |
+| Spec only, passes check | 0/5 | 1/5 — **false positive**: it added an unused `vip` state and left the screen unchanged, so it passes the checker but does none of the task |
+| Spec + GBNF, passes check | 0/5 | 1/5 (after a repair plan) |
+
+Correction 2026-12-02: passing the checker is not passing the task. The checker validates types and references, not intent; only the behavioral verifiers in `benchmark/tasks/` decide whether a task is done. Read these numbers as "patches that are well-formed", not as progress on the tasks.
 
 The `(ver N)` errors are gone (they were 10/10). What remains is semantic: calling a function the patch does not define, an inline handler, a new required column not added to the insert, a grid column a query no longer has. Those are what training and the model's own repair round have to fix. Five requests are a signal, not a measurement.
 

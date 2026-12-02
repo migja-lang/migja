@@ -1,0 +1,27 @@
+[
+ {
+  "file": "app.py",
+  "old": "price REAL, stock INTEGER DEFAULT 0);",
+  "new": "price REAL, stock INTEGER DEFAULT 0, featured INTEGER DEFAULT 0);"
+ },
+ {
+  "file": "app.py",
+  "old": "product INTEGER REFERENCES products(id), qty INTEGER, price REAL);",
+  "new": "product INTEGER REFERENCES products(id), qty INTEGER, price REAL, commission REAL DEFAULT 0);"
+ },
+ {
+  "file": "app.py",
+  "old": "H1(\"Inventory\"), grid(products, [\"name\", \"price\", \"stock\"]),",
+  "new": "H1(\"Inventory\"),\n        Table(Thead(Tr(Th(\"name\"), Th(\"price\"), Th(\"stock\"), Th(\"featured\"), Th(\"\"))),\n              Tbody(*[Tr(Td(p[\"name\"]), Td(num(p[\"price\"])), Td(p[\"stock\"]), Td(\"yes\" if p[\"featured\"] else \"\"),\n                         Td(Button(\"Destacar producto\", **swap(hx_post=f\"/feature/{p['id']}\")))) for p in products])),\n        P(\"Los productos destacados pagan un 5% de comision sobre la ganancia\") if any(p[\"featured\"] for p in products) else \"\","
+ },
+ {
+  "file": "app.py",
+  "old": "c.execute(\"INSERT INTO sale_items (sale, product, qty, price) VALUES (?, ?, ?, ?)\", (sale, l[\"product\"], l[\"qty\"], l[\"price\"]))",
+  "new": "c.execute(\"INSERT INTO sale_items (sale, product, qty, price, commission) VALUES (?, ?, ?, ?, \"\n                      \"(SELECT CASE WHEN featured THEN round(? * ? * 0.05, 2) ELSE 0 END FROM products WHERE id = ?))\",\n                      (sale, l[\"product\"], l[\"qty\"], l[\"price\"], l[\"qty\"], l[\"price\"], l[\"product\"]))"
+ },
+ {
+  "file": "app.py",
+  "old": "if __name__ == \"__main__\":",
+  "new": "@rt(\"/feature/{pid}\")\ndef post(pid: int):\n    with db() as c:\n        c.execute(\"UPDATE products SET featured = 1 WHERE id = ?\", (pid,))\n    return inventory(\"Producto destacado: se cobra un 5% de comision\")\n\n\nif __name__ == \"__main__\":"
+ }
+]
